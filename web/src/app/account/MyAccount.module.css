@@ -1,0 +1,78 @@
+.title {
+  margin: 0 0 6px;
+  font-size: clamp(40px, 5vw, 60px);
+}
+
+.email {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-style: italic;
+  overflow-wrap: break-word;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.label {
+  display: block;
+  font-size: 19px;
+}
+
+.select {
+  flex: 0 1 230px;
+}
+
+.alerts {
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.alerts input {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--primary);
+}
+
+.help {
+  color: var(--muted);
+}
+
+.message {
+  min-height: 1.55em;
+  margin: 14px 0 0;
+  font-style: italic;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+}
+
+.library {
+  font-weight: 700;
+}
+
+.confirm {
+  margin-top: 16px;
+  padding: 20px 24px;
+  background: var(--notice);
+}
+
+.confirm p {
+  margin: 0 0 16px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

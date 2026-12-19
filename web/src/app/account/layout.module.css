@@ -1,0 +1,15 @@
+.shelves {
+  min-height: 620px;
+  overflow: hidden;
+  padding: 70px 24px 92px;
+  background: var(--wall) url("/bookshelf.svg") center / cover;
+}
+
+.card {
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+.content {
+  padding: 68px clamp(30px, 6vw, 72px);
+}

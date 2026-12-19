@@ -1,60 +1,34 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
-import { Logo } from "./Logo";
-import styles from "./SiteHeader.module.css";
+import { getAccount } from "@/lib/api/account";
 
-type Section = "home" | "search" | "library" | "account";
+import type { HeaderProps } from "./HeaderBar";
+import { AccountLink, HeaderBar } from "./HeaderBar";
 
-interface Props {
-  /** The section the page belongs to, marked in the navigation. */
-  current?: Section;
-  /** Replaces the Search link, on the results page. */
-  searchField?: ReactNode;
+async function ReaderLink({ current }: { current: boolean }) {
+  // Outside the catch: while prerendering, this is where Next.js stops.
+  await connection();
+  const account = await getAccount().catch((error: unknown) => {
+    // The page is still useful when the account cannot be read.
+    console.error("The account is not available.", error);
+    return null;
+  });
+  return <AccountLink current={current} signedIn={account !== null} />;
 }
 
-/** The dark band at the top of every page. */
-export function SiteHeader({ current, searchField }: Props) {
+/** The header of every page. The account streams in, so it never delays the page. */
+export function SiteHeader({ current, searchField }: Omit<HeaderProps, "accountLink">) {
+  const isCurrent = current === "account";
   return (
-    <header className={styles.header}>
-      <div className={styles.inner}>
-        <Link href="/" className={styles.brand}>
-          <Logo tone="light" height={56} />
-          <span>
-            <span lang="es" className={styles.name}>
-              La planta de Shiva
-            </span>
-            {/* On the home page the slogan is already the headline. */}
-            {current !== "home" && <span className={styles.slogan}>Be free to read</span>}
-          </span>
-        </Link>
-        {searchField}
-        <nav aria-label="Main" className={styles.nav}>
-          {!searchField && (
-            <Link
-              href="/search"
-              className={styles.link}
-              aria-current={current === "search" ? "page" : undefined}
-            >
-              Search
-            </Link>
-          )}
-          <Link
-            href="/library"
-            className={styles.link}
-            aria-current={current === "library" ? "page" : undefined}
-          >
-            My library
-          </Link>
-          <Link
-            href="/account"
-            className={styles.link}
-            aria-current={current === "account" ? "page" : undefined}
-          >
-            Join
-          </Link>
-        </nav>
-      </div>
-    </header>
+    <HeaderBar
+      current={current}
+      searchField={searchField}
+      accountLink={
+        <Suspense fallback={<AccountLink current={isCurrent} />}>
+          <ReaderLink current={isCurrent} />
+        </Suspense>
+      }
+    />
   );
 }
