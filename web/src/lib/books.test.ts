@@ -49,12 +49,21 @@ describe("chooseEdition", () => {
   const book = bookDetails({ editions: [locked, free] });
 
   it("follows the choice of the reader", () => {
-    expect(chooseEdition(book, "10")).toBe(locked);
+    expect(chooseEdition(book, { id: "10", language: "fr" })).toBe(locked);
   });
 
   it("prefers an edition that can be downloaded", () => {
     expect(chooseEdition(book)).toBe(free);
-    expect(chooseEdition(book, "999")).toBe(free);
+    expect(chooseEdition(book, { id: "999" })).toBe(free);
+  });
+
+  it("prefers the language of the reader among the free ones", () => {
+    const french = bookEdition({ id: 12, language: "fr" });
+    const lockedSpanish = bookEdition({ id: 13, language: "es", files: [] });
+    const editions = [free, french, lockedSpanish];
+
+    expect(chooseEdition(bookDetails({ editions }), { language: "fr" })).toBe(french);
+    expect(chooseEdition(bookDetails({ editions }), { language: "es" })).toBe(free);
   });
 
   it("shows an edition without files when there is nothing else", () => {

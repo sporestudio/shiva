@@ -1,13 +1,13 @@
-import Link from "next/link";
-
 import buttons from "@/components/buttons.module.css";
+import type { Reader } from "@/lib/api/library";
 import type { Book } from "@/lib/books";
 import { bookshopLink, libraryLink } from "@/lib/providers";
 
+import { AlertRequest } from "./AlertRequest";
 import styles from "./WaysToGetIt.module.css";
 
 /** Borrow, buy or wait: what to do when there is no download. */
-export function WaysToGetIt({ book }: { book: Book }) {
+export function WaysToGetIt({ book, reader }: { book: Book; reader: Reader | null }) {
   return (
     <div className={styles.card}>
       <section className={styles.way}>
@@ -36,15 +36,7 @@ export function WaysToGetIt({ book }: { book: Book }) {
           Find a bookshop
         </a>
       </section>
-      <section className={styles.way}>
-        <div className={styles.text}>
-          <h2 className={styles.title}>Wait for an alert</h2>
-          <p>We email you if a free, legal edition appears.</p>
-        </div>
-        <Link href="/account" className={`${buttons.secondary} ${styles.action}`}>
-          Alert me
-        </Link>
-      </section>
+      <AlertRequest bookId={book.id} following={reader?.shelves.includes("alert") ?? null} />
     </div>
   );
 }

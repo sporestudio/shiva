@@ -108,7 +108,8 @@ export interface paths {
      * @description Send a file, after checking the rights in the visitor's country.
      *
      *     A file that is not free there, or that a takedown hides, does not exist
-     *     for the visitor: the answer is the same 404.
+     *     for the visitor: the answer is the same 404. A signed-in reader finds the
+     *     book in their library afterwards; nothing is kept about anybody else.
      *
      *     Returns:
      *         The file as an attachment, never stored by shared caches.
@@ -170,6 +171,86 @@ export interface paths {
     put: operations["accounts_api_update_preferences"];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/library": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every shelf of the reader
+     * @description List the books of the reader, the last change first.
+     *
+     *     It is not paginated: the page counts and searches the shelves on its own,
+     *     and one person fills them by hand. A book that a takedown hides is left
+     *     out, and comes back if the takedown is undone.
+     *
+     *     Returns:
+     *         The entries of every shelf.
+     */
+    get: operations["library_api_get_library"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/library/books/{book_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the reader has a book
+     * @description Tell on which shelves a book is, for the buttons of its page.
+     *
+     *     Returns:
+     *         The shelves; none for a book that the reader never kept.
+     */
+    get: operations["library_api_get_shelves"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/library/books/{book_id}/{shelf}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Keep a book
+     * @description Save a book for later, or ask for an alert when it becomes free.
+     *
+     *     Returns:
+     *         Nothing, also when it was already there.
+     */
+    put: operations["library_api_keep_book"];
+    post?: never;
+    /**
+     * Remove a book
+     * @description Remove a book from one shelf.
+     *
+     *     Returns:
+     *         Nothing, also when it was not there.
+     */
+    delete: operations["library_api_remove_book"];
     options?: never;
     head?: never;
     patch?: never;
@@ -380,6 +461,36 @@ export interface components {
       /** Email Alerts */
       email_alerts: boolean;
     };
+    /**
+     * EntryOut
+     * @description A book on a shelf, as it is for the reader's country today.
+     *
+     *     ``format`` is the last format downloaded, only on the Downloaded shelf.
+     */
+    EntryOut: {
+      shelf: components["schemas"]["Shelf"];
+      format: components["schemas"]["FileFormat"] | null;
+      /**
+       * Changed At
+       * Format: date-time
+       */
+      changed_at: string;
+      book: components["schemas"]["BookSummary"];
+    };
+    /**
+     * Shelf
+     * @description The three lists of "My library".
+     * @enum {string}
+     */
+    Shelf: "downloaded" | "to_read" | "alert";
+    /**
+     * ShelvesOut
+     * @description The shelves where the reader has one book.
+     */
+    ShelvesOut: {
+      /** Shelves */
+      shelves: components["schemas"]["Shelf"][];
+    };
   };
   responses: never;
   parameters: never;
@@ -556,6 +667,91 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["AccountOut"];
         };
+      };
+    };
+  };
+  library_api_get_library: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryOut"][];
+        };
+      };
+    };
+  };
+  library_api_get_shelves: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShelvesOut"];
+        };
+      };
+    };
+  };
+  library_api_keep_book: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: number;
+        shelf: "to_read" | "alert";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  library_api_remove_book: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: number;
+        /** @description The three lists of "My library". */
+        shelf: "downloaded" | "to_read" | "alert";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
