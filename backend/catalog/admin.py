@@ -8,26 +8,41 @@ from django.contrib import admin
 from django.utils import timezone
 
 from catalog.models import Author, Contributor, Edition, File, RightsStatus, Source, TakedownRequest, Work
-from catalog.services import refresh_work
+from catalog.services import index_work, refresh_work
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from django.db.models import QuerySet
     from django.forms import BaseInlineFormSet, ModelForm
     from django.http import HttpRequest
 
 
+def set_hidden(queryset: QuerySet[Any], when: datetime | None) -> None:
+    """Hide or show items, and keep the titles of hidden editions unfindable.
+
+    Args:
+        queryset: Works, editions or files.
+        when: The time of the takedown, or None to undo it.
+    """
+    keys = list(queryset.values_list("pk", flat=True))
+    queryset.model.objects.filter(pk__in=keys).update(hidden_at=when)
+    if queryset.model is Edition:
+        for work in Work.objects.filter(editions__in=keys).distinct():
+            index_work(work)
+
+
 @admin.action(description="Hide from the site now")
 def hide(_admin: admin.ModelAdmin[Any], _request: HttpRequest, queryset: QuerySet[Any]) -> None:
     """Take the selected items down, in every country."""
-    queryset.filter(hidden_at=None).update(hidden_at=timezone.now())
+    set_hidden(queryset.filter(hidden_at=None), timezone.now())
 
 
 @admin.action(description="Show on the site again")
 def unhide(_admin: admin.ModelAdmin[Any], _request: HttpRequest, queryset: QuerySet[Any]) -> None:
     """Undo a takedown of the selected items."""
-    queryset.update(hidden_at=None)
+    set_hidden(queryset.exclude(hidden_at=None), None)
 
 
 @admin.register(Author)
@@ -43,12 +58,27 @@ class AuthorAdmin(admin.ModelAdmin[Author]):
         for work in obj.works.all():
             refresh_work(work, timezone.localdate())
 
+    def delete_model(self, request: HttpRequest, obj: Author) -> None:
+        """Delete the author; the rights of the works depended on it."""
+        works = list(obj.works.all())
+        super().delete_model(request, obj)
+        for work in works:
+            refresh_work(work, timezone.localdate())
+
+    def delete_queryset(self, request: HttpRequest, queryset: QuerySet[Author]) -> None:
+        """Delete several authors, with the same care."""
+        works = list(Work.objects.filter(authors__in=queryset).distinct())
+        super().delete_queryset(request, queryset)
+        for work in works:
+            refresh_work(work, timezone.localdate())
+
 
 class EditionInline(admin.TabularInline[Edition, Work]):
     """The editions of a work, to reach them from its page."""
 
     model = Edition
     fields = ("title", "language", "year", "source", "source_identifier", "hidden_at")
+    readonly_fields = ("hidden_at",)
     extra = 0
     show_change_link = True
 
@@ -62,6 +92,7 @@ class WorkAdmin(admin.ModelAdmin[Work]):
     search_fields = ("title", "authors__name")
     autocomplete_fields = ("authors",)
     inlines = (EditionInline,)
+    readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
     actions = (hide, unhide)
 
     def save_related(
@@ -113,6 +144,7 @@ class EditionAdmin(admin.ModelAdmin[Edition]):
     search_fields = ("title", "source_identifier", "work__title")
     autocomplete_fields = ("work",)
     inlines = (ContributorInline, RightsStatusInline)
+    readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
     actions = (hide, unhide)
 
     def save_related(
@@ -136,6 +168,7 @@ class FileAdmin(admin.ModelAdmin[File]):
     list_select_related = ("edition", "converted_from__edition")
     search_fields = ("edition__title",)
     autocomplete_fields = ("edition", "converted_from")
+    readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
     actions = (hide, unhide)
 
 
@@ -160,5 +193,15 @@ class TakedownRequestAdmin(admin.ModelAdmin[TakedownRequest]):
     list_display = ("work_title", "reason", "status", "created_at", "handled_at")
     list_filter = ("status", "reason")
     search_fields = ("work_title", "message")
-    readonly_fields = ("work", "work_title", "reason", "message", "contact_email", "created_at")
+    # The status only changes through the actions: accepting also hides the book.
+    readonly_fields = (
+        "work",
+        "work_title",
+        "reason",
+        "message",
+        "contact_email",
+        "created_at",
+        "status",
+        "handled_at",
+    )
     actions = (accept_and_hide, reject)

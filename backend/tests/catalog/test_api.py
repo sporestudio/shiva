@@ -213,10 +213,12 @@ def test_the_country_header_decides_what_is_free(
     edition = make_edition("Emma")
     headers = {} if header is None else {"X-Country": header}
 
-    book = client.get(f"/api/books/{edition.work.pk}", headers=headers).json()
+    response = client.get(f"/api/books/{edition.work.pk}", headers=headers)
+    book = response.json()
     download = client.get(f"/api/files/{edition.files.get().pk}/download", headers=headers)
     download.close()  # not read here, so the file would stay open
 
+    assert "no-store" in response["Cache-Control"]
     assert (book["availability"] == "free") is free
     assert download.status_code == (200 if free else 404)
 

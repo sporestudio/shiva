@@ -169,6 +169,6 @@ MEDIA_ROOT = BASE_DIR / "media"
 # this header and must overwrite any value the visitor sends; a request
 # without a valid one can download nothing.
 COUNTRY_HEADER = env_str("COUNTRY_HEADER", "")
-# Used only when no header is configured. Outside development it stays empty,
-# so a missing configuration never offers a download.
-DEFAULT_COUNTRY = env_str("DEFAULT_COUNTRY", "ES" if DEBUG else "")
+# For development only, when no header is configured. Elsewhere it is always
+# empty, whatever the environment says: a missing header offers no download.
+DEFAULT_COUNTRY = env_str("DEFAULT_COUNTRY", "ES") if DEBUG else ""

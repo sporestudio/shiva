@@ -241,9 +241,11 @@ export interface components {
     /**
      * ContributorRole
      * @description Contributions to an edition that carry rights of their own.
+     *
+     *     ``OTHER`` covers introductions, notes and any other text of the edition.
      * @enum {string}
      */
-    ContributorRole: "translator" | "illustrator";
+    ContributorRole: "translator" | "illustrator" | "contributor";
     /**
      * EditionOut
      * @description An edition, with its rights in the visitor's country.
@@ -262,6 +264,8 @@ export interface components {
       source: components["schemas"]["SourceOut"];
       /** Licence */
       licence: string;
+      /** Licence Url */
+      licence_url: string;
       rights: components["schemas"]["Rights"];
       /** Reason */
       reason: string;

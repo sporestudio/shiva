@@ -512,10 +512,11 @@
         "type": "object"
       },
       "ContributorRole": {
-        "description": "Contributions to an edition that carry rights of their own.",
+        "description": "Contributions to an edition that carry rights of their own.\n\n``OTHER`` covers introductions, notes and any other text of the edition.",
         "enum": [
           "translator",
-          "illustrator"
+          "illustrator",
+          "contributor"
         ],
         "title": "ContributorRole",
         "type": "string"
@@ -560,6 +561,10 @@
             "title": "Licence",
             "type": "string"
           },
+          "licence_url": {
+            "title": "Licence Url",
+            "type": "string"
+          },
           "rights": {
             "$ref": "#/components/schemas/Rights"
           },
@@ -583,6 +588,7 @@
           "contributors",
           "source",
           "licence",
+          "licence_url",
           "rights",
           "reason",
           "files"
