@@ -1,0 +1,122 @@
+# Design decisions
+
+Technical choices with trade-offs, newest last. Each entry says what was decided, why, and what was given up. When a
+decision changes, add a new entry that supersedes the old one instead of rewriting it.
+
+The product decisions (legal sources only, English UI, achromatic style, download-only first version) are in the
+[brief](brief.md), sections 1 and 2.
+
+## 1. Django and Django Ninja for the backend
+
+**Decision:** Django 6.1 with Django Ninja for the JSON API.
+
+**Why:** Django brings users, permissions, the admin site (needed to manage sources and takedown requests) and a
+mature ORM with PostgreSQL support (full-text search, trigrams). Ninja adds typed endpoints with Pydantic schemas and
+an exact OpenAPI schema, which the web app turns into TypeScript types. Gutendex, the reference Gutenberg API, is also
+Django.
+
+**Given up:** FastAPI is lighter and async-first, but accounts, admin and migrations would have to be assembled from
+separate libraries.
+
+## 2. PostgreSQL as database and search engine
+
+**Decision:** PostgreSQL 18 for data and search, with `pg_trgm` (typo tolerance) and `unaccent`.
+
+**Why:** one system to run at the start. Books come in many languages, so full-text search uses the `simple`
+configuration with `unaccent` and trigrams, not a language-specific stemmer such as `english`.
+
+**Given up:** a dedicated engine (Meilisearch) gives better relevance and facets out of the box. It stays the next step
+if PostgreSQL search falls short.
+
+## 3. Celery and Redis for background work
+
+**Decision:** Celery 5 with Redis as broker, Celery beat for the nightly ingest, separate queues for ingest and
+conversions.
+
+**Why:** mature, well known, with scheduling, retries and routing built in. Redis also serves as cache and rate-limit
+store.
+
+**Given up:** Procrastinate (a PostgreSQL-only queue) would remove Redis from the stack, at the cost of a smaller
+ecosystem.
+
+## 4. Accounts with django-allauth in headless mode and session cookies
+
+**Decision:** django-allauth (headless, `HEADLESS_ONLY = True`) provides signup, login, email verification and password
+reset as a JSON API under `/_allauth/`. The browser authenticates with Django's session cookie and CSRF token. Users
+sign in with email; the custom `accounts.User` has no username and was created before the first migration.
+
+**Why:** these flows are security-sensitive and allauth has them done and maintained. Session cookies (`HttpOnly`,
+`Secure`, same site) are safer in a browser than tokens in JavaScript and need no refresh logic.
+
+**Given up:** JWT. If the mobile app needs tokens, allauth headless also offers an `app` client with session tokens.
+
+## 5. Next.js with TypeScript for the web, styled with CSS Modules
+
+**Decision:** Next.js 16 (App Router), React 19, TypeScript in strict mode, pnpm. Styling with CSS Modules and the
+design tokens as CSS custom properties in `globals.css`. Fonts through `next/font/google`, self-hosted at build time.
+
+**Why:** book pages must render on the server to be indexed by search engines. The design is bespoke (ballot cards,
+corner ornaments, dotted inputs), so utility classes would save little; CSS Modules add no dependency and keep the
+tokens in plain CSS.
+
+**Given up:** Tailwind CSS v4 (faster prototyping, tokens in `@theme`), and Django templates with HTMX (one language,
+but a weaker base for the later mobile app).
+
+**Known tension:** Capacitor packages static files, while server rendering needs a server. A Capacitor shell that only
+loads the remote site risks App Store rejection (guideline 4.2). The PWA works with Next.js as is; the mobile plan
+(static export of the app screens, or React Native) is decided when mobile starts.
+
+## 6. A typed API contract generated from OpenAPI
+
+**Decision:** Ninja publishes `/api/openapi.json`; `make api-types` exports it with `manage.py export_openapi_schema`
+and generates `web/src/lib/api/schema.d.ts` with openapi-typescript. The web app calls the API through openapi-fetch.
+Both generated files are committed.
+
+**Why:** a changed endpoint breaks the web build at compile time instead of in production. Committing the files lets
+the web app build without a running backend.
+
+## 7. Poetry, Ruff and mypy for Python
+
+**Decision:** Poetry manages `backend/` with the virtualenv in `backend/.venv`. Ruff with every rule enabled and mypy
+in strict mode with the django-stubs plugin. pytest with at least 90 % coverage.
+
+**Why:** Poetry is what the author already uses. mypy rather than Pyright because the django-stubs mypy plugin
+understands the ORM (fields, managers, querysets) and settings; Pyright in strict mode reports Django's dynamic parts as
+unknown types.
+
+**Given up:** uv (faster, manages Python versions too); Pyright (faster, better editor integration).
+
+## 8. Local tool hooks instead of pinned remote hooks
+
+**Decision:** Ruff, mypy, Prettier and ESLint run as `local` pre-commit hooks from `backend/.venv` and
+`web/node_modules`. Remote hooks are kept only for tools that are not project dependencies (pre-commit-hooks,
+yamllint, markdownlint, conventional-pre-commit), pinned by commit SHA.
+
+**Why:** `backend/pyproject.toml` and `web/package.json` are the only places where tool versions are set, so the
+editor, the hooks, `make` and CI always run the same versions. Pinning by SHA protects against a moved tag.
+
+## 9. Configuration from the environment
+
+**Decision:** settings read environment variables through `config/env.py`. Development loads a git-ignored `.env`
+(copied from `.env.example` by `make setup`); variables already set always win. Secrets have no default outside
+`DEBUG`.
+
+**Why:** the same code runs locally, in CI and in production; a missing secret stops the server instead of falling
+back to a known value.
+
+## 10. Files: local disk in development, S3-compatible storage in production (planned)
+
+**Decision:** not built yet. The plan is django-storages with Cloudflare R2 in production and the local filesystem in
+development.
+
+**Why:** serving book downloads is mostly egress traffic, which R2 does not charge for. MinIO, the usual local S3
+stand-in, is no longer maintained as open source, so development uses the filesystem behind the same storage API.
+
+## 11. Format conversion deferred; MOBI out of the first version (proposed)
+
+**Decision:** proposed, pending the author's confirmation. Calibre's `ebook-convert` runs in a separate container when
+conversions are needed. Project Gutenberg already provides EPUB and Kindle files, so the first version can serve the
+source formats. MOBI is dropped from the first version: Amazon no longer accepts it and Send to Kindle takes EPUB.
+
+**Why:** Calibre is heavy (GPL, Qt dependencies) and conversion quality needs testing per source; deferring it keeps
+the first version small.

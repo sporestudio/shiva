@@ -1,0 +1,32 @@
+# La planta de Shiva
+
+*Be free to read.*
+
+Find any book and download the free ones. La planta de Shiva searches several legal catalogs at once (Project
+Gutenberg, Internet Archive, Open Library...) and shows one record per work. Free books (public domain or openly
+licensed in your country) can be downloaded in the format you like, without an account. Books still in copyright
+point you to your public library, to bookshops, or to an alert for when they become free.
+
+Only legal sources are used. Availability is computed per country, and anything that cannot be verified is not
+offered for download.
+
+## Stack
+
+Django 6.1 with Django Ninja and django-allauth, PostgreSQL 18, Celery with Redis, and a Next.js 16 web app in
+TypeScript. See [design decisions](docs/design-decisions.md).
+
+## Getting started
+
+```sh
+make setup      # dependencies, .env, Git hooks
+make services   # PostgreSQL and Redis in Docker
+make migrate
+make backend    # http://localhost:8000/api/docs
+make web        # http://localhost:3000
+```
+
+More in [development](docs/development.md). Documentation index: [docs/](docs/README.md).
+
+## Status
+
+Early development: see the [roadmap](docs/roadmap.md).

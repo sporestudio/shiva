@@ -1,0 +1,79 @@
+# Development
+
+How to set up the project, the everyday commands, the Git workflow and the Claude Code setup.
+
+## Requirements
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| Python | 3.12.7 | Pinned in `.python-version` (pyenv) |
+| Poetry | 2.x | Installed with pipx |
+| Node.js | 26 | `web/.nvmrc` |
+| pnpm | 12.x | `packageManager` in `web/package.json` |
+| Docker + Compose | 29 / 5.x | Runs PostgreSQL and Redis |
+
+The author's shell exports `VIRTUAL_ENV` pointing at the pyenv interpreter. Poetry would then install into pyenv
+instead of `backend/.venv`, so the Makefile always runs it as `env -u VIRTUAL_ENV poetry`.
+
+## First run
+
+```sh
+make setup      # .env from .env.example, Poetry and pnpm installs, Git hooks
+make services   # PostgreSQL 18 and Redis 8 in Docker
+make migrate    # apply the migrations
+make backend    # Django on http://localhost:8000 (API at /api/, docs at /api/docs)
+make web        # Next.js on http://localhost:3000, in another terminal
+```
+
+## Commands
+
+Run `make help` for the full list.
+
+| Task | Command |
+| --- | --- |
+| Install everything and the Git hooks | `make setup` |
+| Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
+| Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
+| Create / apply migrations | `make migrations` / `make migrate` |
+| Regenerate the API types for the web | `make api-types` |
+| All pre-commit hooks on every file | `make lint` |
+| Type-check backend and web | `make typecheck` |
+| Backend and web tests | `make test` |
+| Everything CI would run | `make check` |
+
+## Git workflow
+
+- **Branches:** `main` holds releases; `dev` integrates finished work and is the default branch. Topic branches start
+  from `dev` and are named `<type>/<issue>-<slug>`, with type `feat`, `fix`, `chore`, `ci` or `docs` (for example
+  `feat/12-gutenberg-connector`).
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) with `feat`, `fix`, `chore`, `docs`,
+  `refactor`, `test` or `ci`. The description is in English, starts with a capital letter and uses the imperative
+  (`feat: Add the Gutenberg catalog connector`). First line under 72 characters; add a body when the reason is not
+  obvious. A commit-msg hook checks the format.
+- **Pull requests:** one topic per PR, into `dev`, small and frequent. PR titles follow the commit format. Merge with
+  merge commits; never squash or rebase-merge. The author merges.
+- **History:** never force-push `main` or `dev`, never move or delete tags. Use `--force-with-lease` only on your own
+  topic branch.
+- **Milestones:** annotated tags on `main` (`v0.1.0`, ...), listed in the [roadmap](roadmap.md).
+
+## Claude Code
+
+Claude Code reads [`AGENTS.md`](../AGENTS.md) through `CLAUDE.md`, plus the path-scoped rules in
+[`.claude/rules/`](../.claude/rules/). `.claude/settings.json` sets permissions and these hooks:
+
+| Hook | Event | What it does |
+| --- | --- | --- |
+| `session_context.py` | Session start | Prints the branch and its issue, uncommitted changes, the state of PostgreSQL and Redis, and setup warnings |
+| `guard_bash.py` | Before Bash | Denies shadow-library URLs, `--no-verify`, force pushes to `main`/`dev`, tag rewrites, squash merges, npm/yarn, and Poetry under a foreign virtualenv |
+| `lint_on_edit.py` | After Edit/Write | Runs the pre-commit hooks that apply to the edited file |
+| `stop_check.py` | End of turn | Fails if models changed without a migration, or the web app has type errors |
+| `notify.py` | Notification | Desktop notification through `notify-send` |
+
+Agents in [`.claude/agents/`](../.claude/agents/):
+
+- `legal-reviewer`: read-only review of sources, rights, downloads and personal data against the legal rules. Run it
+  before a PR that touches ingest, rights, downloads or accounts.
+- `docs-reviewer`: checks the docs against the code and fixes Markdown only. Run it before every milestone tag.
+
+The hooks are standard-library Python and pass Ruff and mypy in strict mode like the rest of the code. Personal
+overrides go in `.claude/settings.local.json`, which is git-ignored.

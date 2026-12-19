@@ -1,0 +1,39 @@
+# Roadmap
+
+## Status
+
+The project skeleton exists: Django backend with the four apps and the email-based user model, Next.js web app with
+the design tokens and fonts, PostgreSQL and Redis in Docker Compose, the typed API contract, linting, tests and the
+Claude Code setup. No catalog data yet.
+
+## First version (`v0.1.0`)
+
+Steps from the brief (section 9), in order:
+
+1. [x] Repository structure, `docker-compose.yml` (PostgreSQL, Redis).
+2. [ ] Data model (brief, section 5): Author, Work, Edition, File, Source, RightsStatus, LibraryEntry,
+   TakedownRequest, and migrations.
+3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
+4. [ ] Rights calculation per country, starting with Spain.
+5. [ ] Search endpoint with PostgreSQL full-text search, trigrams and filters.
+6. [ ] Web: header and the Home, Results and Book screens.
+7. [ ] Accounts and the personal library.
+8. [ ] Format conversion with Calibre (see [design decision 11](design-decisions.md#11-format-conversion-deferred-mobi-out-of-the-first-version-proposed)).
+
+## Known gaps
+
+- No GitHub remote, issues or CI yet. When the repository is published: create `dev` as the default branch, an epic
+  for `v0.1.0` with the steps above as stories, and a CI workflow that runs `make check`.
+- No `LICENSE` file: the licence of the code is not decided.
+- File storage (django-storages with R2) is planned, not built ([design decision 10](design-decisions.md#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)).
+- `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
+  works; recheck when Next.js updates it.
+
+## Open questions (from the brief, section 8)
+
+- Keep the Spanish name or switch to "Shiva's Plant".
+- Launch countries and their copyright terms.
+- Providers for "Find a library" and "Find a bookshop" (affiliate links as possible income).
+- Funding model: advertising conflicts with Project Gutenberg's terms.
+- Storage and traffic cost of our own copies of free books.
+- Legal review before launch.
