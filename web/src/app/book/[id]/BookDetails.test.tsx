@@ -33,7 +33,7 @@ describe("BookDetails", () => {
   it.each([
     ["copyrighted", /This book is still in copyright/],
     ["unknown", /We have not confirmed that this book is free/],
-    ["free", /we do not have a file of it yet/],
+    ["free", /We do not have a file of this book/],
   ] as const)("offers no download when the rights are %s and there is no file", (rights, text) => {
     const edition = bookEdition({ rights, files: [] });
     render(

@@ -35,6 +35,10 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   choose a country.
 - The terms and the privacy policy do not exist yet. Joining already asks to accept them and stores when
   (`User.terms_accepted_at`), so nobody may join in production before they are published and linked from the form.
+  The privacy policy must be linked from the form to report a problem too, and cover the address (IP) of the visitors,
+  which the limits keep in the cache, and the downloads that a library records.
+- Delete the accounts whose email address is never confirmed, after some days: they may hold the address of somebody who
+  did not ask for one. Nothing does it yet.
 - Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in and on reports are
   counted by each process, and for all visitors together.
 - Somebody has to look at the reports in the admin site every day: nothing announces a new one yet.
@@ -44,6 +48,12 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
     of death.
   - When is a licence typed by the person who uploaded a file (Internet Archive) enough to call an edition free?
   - How long are the reports of readers kept, with their optional email address?
+- More questions for a lawyer, found in the review of the accounts and the reports:
+  - Does the site need a legal notice with the identity of its owner and a contact address (LSSI, art. 10)? Today the
+    only channel is the form of each book, with a limit of 20 reports an hour.
+  - What must a person who claims rights receive (an acknowledgement, a decision with reasons, a deadline), and do the
+    notice rules of the Digital Services Act (art. 16) apply?
+  - Is one box right for accepting the terms and the privacy policy, and does joining need a minimum age (14 in Spain)?
 
 ## Open questions (from the brief, section 8)
 
@@ -53,4 +63,6 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   `web/src/lib/providers.ts` links to the WorldCat search and to Todos tus libros (Spain only), without affiliation.
 - Funding model: advertising conflicts with Project Gutenberg's terms.
 - Storage and traffic cost of our own copies of free books.
+- Where the synopses come from: a publisher's text has rights of its own. Connectors leave the field empty until this is
+  decided.
 - Legal review before launch.

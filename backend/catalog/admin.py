@@ -192,7 +192,7 @@ class TakedownRequestAdmin(admin.ModelAdmin[TakedownRequest]):
 
     list_display = ("work_title", "reason", "status", "created_at", "handled_at")
     list_filter = ("status", "reason")
-    search_fields = ("work_title", "message")
+    search_fields = ("work_title", "message", "contact_email")
     # The status only changes through the actions: accepting also hides the book.
     readonly_fields = (
         "work",
