@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
-import { IM_Fell_Double_Pica, Libre_Caslon_Text } from "next/font/google";
+import { Vollkorn } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "./globals.css";
 
-const imFell = IM_Fell_Double_Pica({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-im-fell",
-});
-
-const caslon = Libre_Caslon_Text({
-  weight: ["400", "700"],
+// A variable font: one file has every weight. The other alphabets load on their own when a title needs them.
+const vollkorn = Vollkorn({
   style: ["normal", "italic"],
   subsets: ["latin"],
-  variable: "--font-caslon",
+  variable: "--font-vollkorn",
 });
 
 export const metadata: Metadata = {
@@ -24,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={`${imFell.variable} ${caslon.variable}`}>
+    <html lang="en" className={vollkorn.variable}>
       <body>{children}</body>
     </html>
   );

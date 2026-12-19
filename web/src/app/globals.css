@@ -52,9 +52,9 @@
     transparent 7%
   );
 
-  /* Typography: the families come from next/font in layout.tsx */
-  --font-display: var(--font-im-fell), "Times New Roman", serif;
-  --font-body: var(--font-caslon), Georgia, serif;
+  /* Typography: the family comes from next/font in layout.tsx */
+  --font-display: var(--font-vollkorn), Georgia, serif;
+  --font-body: var(--font-vollkorn), Georgia, serif;
   --text-body: 17px;
   --leading-body: 1.55;
   --leading-display: 1.04;

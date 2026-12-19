@@ -171,3 +171,13 @@ party and get in the way of screen readers.
 
 **Given up:** hiding a book as soon as it is reported. It would be faster, but anybody could empty the catalog. The
 address of the visitor stays in the cache for an hour to count the reports, and is never stored with them.
+
+## 16. One typeface, Vollkorn
+
+**Decision:** the whole site is set in Vollkorn, in place of the IM Fell Double Pica (headings) and Libre Caslon Text
+(body) of the brief. The sizes, weights and line heights of the brief stay.
+
+**Why:** the author chose it. It is a book face that works at both sizes, it has an italic, and it covers Greek and
+Cyrillic, which the titles of a worldwide catalog need. One variable font replaces five files.
+
+**Given up:** the worn look of an old print that IM Fell gave to the headings.
