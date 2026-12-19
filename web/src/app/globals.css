@@ -1,0 +1,107 @@
+/*
+ * Design tokens of La planta de Shiva (docs/brief.md, section 7).
+ * The palette is achromatic on purpose: greys only. Components use these
+ * variables, never raw colours (.claude/rules/css.md).
+ */
+:root {
+  /* Surfaces */
+  --wall: #161616;
+  --wall-stripe: #1a1a1a;
+  --wall-pattern: repeating-linear-gradient(
+    90deg,
+    var(--wall) 0 38px,
+    var(--wall-stripe) 38px 40px
+  );
+  --paper: #dcdcdc;
+  --paper-2: #cfcfcf;
+  --card: #e8e8e8;
+  --shelf: #262626;
+
+  /* Text */
+  --ink: #151515;
+  --muted: #474747;
+  --text-on-dark: #c8c8c8;
+  --placeholder: #5c5c5c;
+
+  /* Actions and lines */
+  --primary: #1c1c1c;
+  --light-accent: #c4c4c4;
+  --border-strong: #6e6e6e;
+  --line: #8f8f8f;
+  --selected: #cccccc;
+  --notice: #c9c9c9;
+
+  /* Generated covers */
+  --cover-1: #3a3a3a;
+  --cover-2: #2e2e2e;
+  --cover-3: #262626;
+  --cover-4: #454545;
+  --cover-5: #333333;
+  --cover-6: #404040;
+  --cover-7: #4a4a4a;
+  --cover-text: #e6e6e6;
+
+  /* Typography: the families come from next/font in layout.tsx */
+  --font-display: var(--font-im-fell), "Times New Roman", serif;
+  --font-body: var(--font-caslon), Georgia, serif;
+  --text-body: 17px;
+  --leading-body: 1.55;
+  --leading-display: 1.04;
+  --h1-home: clamp(46px, 6.6vw, 82px);
+  --h1: clamp(42px, 5.4vw, 66px);
+  --brand-size: 30px;
+
+  /* Layout and accessibility */
+  --container: 1200px;
+  --gutter: 40px;
+  --touch-target: 44px;
+  --focus-ring: 3px solid var(--border-strong);
+  --focus-offset: 3px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--leading-display);
+}
+
+a {
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

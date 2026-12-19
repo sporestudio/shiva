@@ -1,0 +1,15 @@
+.main {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 96px var(--gutter);
+}
+
+.title {
+  font-size: var(--h1-home);
+  margin: 0 0 24px;
+}
+
+.lead {
+  max-width: 36em;
+  color: var(--muted);
+}
