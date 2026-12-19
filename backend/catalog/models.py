@@ -129,6 +129,9 @@ class Work(Hideable, Correctable):
     search_text = models.TextField(
         blank=True, editable=False, help_text="Normalised titles and authors, kept by catalog.services.index_work."
     )
+    popularity = models.PositiveIntegerField(
+        default=0, editable=False, help_text="Recent downloads in the sources, kept by catalog.services."
+    )
 
     class Meta:
         """The trigram index serves both substring and typo-tolerant search."""

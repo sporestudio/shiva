@@ -7,7 +7,6 @@ from typing import Annotated, Any, Literal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Count, Q
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -247,7 +246,7 @@ def search_books(request: HttpRequest, params: Query[SearchIn]) -> dict[str, Any
     country = visitor_country(request)
     filters = Filters(params.q, params.availability, params.format, params.language)
     found = search(filters, country)
-    totals = found.aggregate(total=Count("pk"), free=Count("pk", filter=Q(is_free=True)))
+    total = found.count()
     start = (params.page - 1) * PAGE_SIZE
     # The languages of the query without its filters: the reader can switch
     # from one to another without clearing the filter first.
@@ -260,10 +259,10 @@ def search_books(request: HttpRequest, params: Query[SearchIn]) -> dict[str, Any
     )
     return {
         "items": [summary(work) for work in with_details(found, country)[start : start + PAGE_SIZE]],
-        "total": totals["total"],
-        "free_total": totals["free"],
+        "total": total,
+        "free_total": found.filter(is_free=True).count(),  # type: ignore[misc]  # added by search
         "page": params.page,
-        "pages": max(1, ceil(totals["total"] / PAGE_SIZE)),
+        "pages": max(1, ceil(total / PAGE_SIZE)),
         "languages": list(languages),
     }
 

@@ -90,6 +90,8 @@ DATABASES = {
         "HOST": env_str("POSTGRES_HOST", "localhost"),
         "PORT": env_int("POSTGRES_PORT", 5432),
         "CONN_MAX_AGE": 60,
+        # How much of a misspelled search must appear in a title or author. At 0.5, "Austin" still finds Austen.
+        "OPTIONS": {"options": "-c pg_trgm.word_similarity_threshold=0.5"},
     },
 }
 

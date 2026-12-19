@@ -96,6 +96,19 @@ def test_search_returns_one_record_per_work_with_totals(client: Client) -> None:
     assert sense["authors"] == ["Jane Austen"]
 
 
+def test_the_best_matches_come_first(client: Client) -> None:
+    """The title typed, then its whole words, then the most read, and only then by name."""
+    for title, popularity in [("A Dilemma", 900), ("Emma Goldman", 50), ("Emma", 1), ("Aunt Emma", 5), ("An Emma", 5)]:
+        work = make_edition(title).work
+        work.popularity = popularity
+        work.save()
+
+    assert titles(client, q=" emma ") == ["Emma", "Emma Goldman", "An Emma", "Aunt Emma", "A Dilemma"]
+    assert titles(client)[:2] == ["A Dilemma", "Emma Goldman"]
+    # With a typo, the closest ones.
+    assert titles(client, q="emma goldmann")[0] == "Emma Goldman"
+
+
 def test_results_are_paginated(client: Client) -> None:
     """Twenty books per page, with no book lost or repeated."""
     for number in range(23):
@@ -122,7 +135,7 @@ def test_the_queries_of_a_search_do_not_grow_with_the_results(
     for number in range(8):
         make_edition(f"Book {number}", formats=["epub", "pdf"])
 
-    with django_assert_num_queries(8):
+    with django_assert_num_queries(9):
         search(client)
 
 
