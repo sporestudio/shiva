@@ -23,12 +23,13 @@ Python lives in two places:
 - Run tools through the venv: `make ...` or `backend/.venv/bin/<tool>`. Never `pip install` into `.venv/`, never the
   system `python` for `manage.py`.
 - **Pitfall:** the author's shell exports `VIRTUAL_ENV` pointing at the pyenv interpreter. Poetry then installs into
-  pyenv instead of `backend/.venv/`. Always run it as `env -u VIRTUAL_ENV poetry -C backend ...`; the Bash guard
-  denies a bare `poetry` while that variable points elsewhere.
+  pyenv instead of `backend/.venv/`. Always run it as `env -u VIRTUAL_ENV poetry --project backend ...`; the Bash guard
+  denies a bare `poetry` while that variable points elsewhere. Use `--project`, not `-C`: with `-C` the scripts in
+  `.venv/bin/` get a relative interpreter path that only works from `backend/`.
 
 ## Dependencies
 
-- Add runtime packages with `env -u VIRTUAL_ENV poetry -C backend add <pkg>@<constraint>` and dev tools with
+- Add runtime packages with `env -u VIRTUAL_ENV poetry --project backend add <pkg>@<constraint>` and dev tools with
   `--group dev`. Commit `pyproject.toml` and `poetry.lock` together; never edit `poetry.lock` by hand.
 - Ruff and mypy run as local pre-commit hooks from `backend/.venv`, so `backend/pyproject.toml` is the only place
   where their versions are set. Don't add remote hooks for them.

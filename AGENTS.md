@@ -108,7 +108,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 
 - **Host:** Arch Linux with the fish shell. The Makefile and the docs use POSIX shell syntax.
 - **Poetry pitfall:** the shell exports `VIRTUAL_ENV` pointing at pyenv. Always run Poetry as
-  `env -u VIRTUAL_ENV poetry -C backend ...` or through `make`. The Bash guard denies a bare `poetry`.
+  `env -u VIRTUAL_ENV poetry --project backend ...` or through `make`. The Bash guard denies a bare `poetry`.
 - **pnpm only** for the web app (`pnpm -C web ...` or `make`). The Bash guard denies npm, npx and yarn.
 - Run backend tools from the venv (`backend/.venv/bin/<tool>`) or through `make`, never the system Python.
 - Settings come from `.env` (git-ignored, copied from `.env.example` by `make setup`). Never commit secrets.
