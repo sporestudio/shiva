@@ -60,11 +60,19 @@ export function editionByline(book: Book, edition: Edition): string {
     .join(". ");
 }
 
-/** The edition the reader asked for; if none, the first one they can download. */
-export function chooseEdition(book: Book, editionId?: string): Edition | undefined {
+/**
+ * The edition to show: the one the reader asked for. If none, one they can
+ * download, in their language when there is one.
+ */
+export function chooseEdition(
+  book: Book,
+  { id, language }: { id?: string; language?: string } = {},
+): Edition | undefined {
+  const free = book.editions.filter((edition) => edition.files.length > 0);
   return (
-    book.editions.find((edition) => edition.id.toString() === editionId) ??
-    book.editions.find((edition) => edition.files.length > 0) ??
+    book.editions.find((edition) => edition.id.toString() === id) ??
+    free.find((edition) => edition.language === language) ??
+    free[0] ??
     book.editions[0]
   );
 }

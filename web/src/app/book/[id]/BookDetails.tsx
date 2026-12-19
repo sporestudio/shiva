@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookCover } from "@/components/BookCover";
 import buttons from "@/components/buttons.module.css";
 import page from "@/components/page.module.css";
+import type { Reader } from "@/lib/api/library";
 import type { Book, Edition } from "@/lib/books";
 import { editionByline, joinNames, languageName } from "@/lib/books";
 
@@ -23,10 +24,12 @@ interface Props {
   book: Book;
   /** The edition on show. A work with every edition hidden has none. */
   edition: Edition | undefined;
+  /** Null for a visitor without an account. */
+  reader: Reader | null;
 }
 
 /** The page of a book: a download when it is free here, and how to get it when it is not. */
-export function BookDetails({ book, edition }: Props) {
+export function BookDetails({ book, edition, reader }: Props) {
   const isFree = edition !== undefined && edition.files.length > 0;
   return (
     <article className={styles.layout}>
@@ -59,7 +62,13 @@ export function BookDetails({ book, edition }: Props) {
         )}
         {isFree ? (
           <>
-            <DownloadCard key={edition.id} files={edition.files} sourceName={edition.source.name} />
+            <DownloadCard
+              key={edition.id}
+              bookId={book.id}
+              files={edition.files}
+              sourceName={edition.source.name}
+              reader={reader}
+            />
             <div className={styles.notes}>
               <section>
                 <h2 className={styles.noteTitle}>Why it is free</h2>
@@ -91,7 +100,7 @@ export function BookDetails({ book, edition }: Props) {
             <p className={styles.synopsis}>
               {NO_DOWNLOAD[edition?.rights ?? "unknown"]} Here is how you can get it.
             </p>
-            <WaysToGetIt book={book} />
+            <WaysToGetIt book={book} reader={reader} />
             <RelatedBooks book={book} />
           </>
         )}

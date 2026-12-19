@@ -10,7 +10,9 @@ describe("BookDetails", () => {
       licence: "CC BY 4.0",
       licence_url: "https://creativecommons.org/licenses/by/4.0/",
     });
-    render(<BookDetails book={bookDetails({ editions: [edition] })} edition={edition} />);
+    render(
+      <BookDetails book={bookDetails({ editions: [edition] })} edition={edition} reader={null} />,
+    );
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Pride and Prejudice" }),
@@ -30,7 +32,9 @@ describe("BookDetails", () => {
     ["free", /we do not have a file of it yet/],
   ] as const)("offers no download when the rights are %s and there is no file", (rights, text) => {
     const edition = bookEdition({ rights, files: [] });
-    render(<BookDetails book={bookDetails({ editions: [edition] })} edition={edition} />);
+    render(
+      <BookDetails book={bookDetails({ editions: [edition] })} edition={edition} reader={null} />,
+    );
 
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Download/ })).not.toBeInTheDocument();
@@ -42,7 +46,13 @@ describe("BookDetails", () => {
   it("suggests free books by the same author when there is no download", () => {
     const edition = bookEdition({ rights: "copyrighted", files: [] });
     const related = [bookSummary({ id: 2, title: "Emma" })];
-    render(<BookDetails book={bookDetails({ editions: [edition], related })} edition={edition} />);
+    render(
+      <BookDetails
+        book={bookDetails({ editions: [edition], related })}
+        edition={edition}
+        reader={null}
+      />,
+    );
 
     expect(
       screen.getByRole("heading", { name: "Meanwhile, free books by Jane Austen" }),
@@ -53,7 +63,13 @@ describe("BookDetails", () => {
   it("lets the reader switch between editions, and marks the one on show", () => {
     const english = bookEdition();
     const french = bookEdition({ id: 11, language: "fr", year: 1822 });
-    render(<BookDetails book={bookDetails({ editions: [english, french] })} edition={french} />);
+    render(
+      <BookDetails
+        book={bookDetails({ editions: [english, french] })}
+        edition={french}
+        reader={null}
+      />,
+    );
 
     expect(screen.getByRole("link", { name: "French, 1822" })).toHaveAttribute(
       "aria-current",

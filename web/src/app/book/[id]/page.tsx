@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import page from "@/components/page.module.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getBook } from "@/lib/api/books";
+import { getReader } from "@/lib/api/library";
 import { chooseEdition, joinNames } from "@/lib/books";
 
 import { BackToResults } from "./BackToResults";
@@ -24,7 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function CurrentBook({ params, searchParams }: Props) {
   const [{ id }, { edition }] = await Promise.all([params, searchParams]);
   const book = await getBook(id);
-  return <BookDetails book={book} edition={chooseEdition(book, edition?.toString())} />;
+  const reader = await getReader(book.id);
+  const language = reader?.account.book_language;
+  return (
+    <BookDetails
+      book={book}
+      edition={chooseEdition(book, { id: edition?.toString(), language })}
+      reader={reader}
+    />
+  );
 }
 
 export default function BookPage({ params, searchParams }: Props) {

@@ -61,6 +61,11 @@
   font-size: 19px;
 }
 
+.save {
+  flex: 1 1 180px;
+  min-height: 58px;
+}
+
 .origin {
   margin: 14px 0 0;
   color: var(--muted);
@@ -72,4 +77,8 @@
   margin: 16px 0 0;
   padding: 14px 16px;
   background: var(--notice);
+}
+
+.notice a {
+  font-weight: 700;
 }
