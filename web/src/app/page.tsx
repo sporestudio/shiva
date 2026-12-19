@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/SiteHeader";
@@ -12,6 +13,8 @@ import styles from "./page.module.css";
 async function Featured() {
   const api = await serverApi();
   const { data } = await api.GET("/api/books/featured").catch((error: unknown) => {
+    // Next.js stops a prerender with an error of its own, which is not for us.
+    unstable_rethrow(error);
     // The rest of the page is useful without the list.
     console.error("Featured books are not available.", error);
     return { data: undefined };
