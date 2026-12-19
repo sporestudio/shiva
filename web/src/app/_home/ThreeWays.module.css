@@ -1,0 +1,37 @@
+.band {
+  background: var(--wall-pattern);
+  color: var(--paper);
+}
+
+.inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 72px var(--gutter) 80px;
+}
+
+.title {
+  margin: 0 0 40px;
+  font-size: clamp(34px, 4vw, 46px);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 44px 48px;
+}
+
+.column {
+  padding-top: 20px;
+  border-top: 3px double var(--light-accent);
+}
+
+.heading {
+  margin: 0 0 8px;
+  font-size: 29px;
+  line-height: 1.15;
+}
+
+.text {
+  margin: 0;
+  color: var(--text-on-dark);
+}

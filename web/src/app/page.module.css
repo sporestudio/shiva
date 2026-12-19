@@ -1,15 +1,10 @@
-.main {
-  max-width: var(--container);
+.shelves {
+  overflow: hidden;
+  padding: 74px 24px 96px;
+  background: var(--wall) url("/bookshelf.svg") center / cover;
+}
+
+.slip {
+  max-width: 760px;
   margin: 0 auto;
-  padding: 96px var(--gutter);
-}
-
-.title {
-  font-size: var(--h1-home);
-  margin: 0 0 24px;
-}
-
-.lead {
-  max-width: 36em;
-  color: var(--muted);
 }

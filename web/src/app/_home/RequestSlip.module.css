@@ -1,0 +1,70 @@
+.slip {
+  padding: 70px clamp(30px, 8vw, 88px) 84px;
+  text-align: center;
+}
+
+.kicker {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 19px;
+  font-style: italic;
+}
+
+.title {
+  margin: 0 0 18px;
+  font-size: var(--h1-home);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 46ch;
+  margin: 0 auto 30px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+}
+
+.label {
+  font-size: 19px;
+  font-style: italic;
+  line-height: 46px;
+}
+
+.query,
+.format {
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  border-bottom: 2px dotted var(--muted);
+  background: transparent;
+}
+
+.query {
+  flex: 1 1 220px;
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 26px;
+}
+
+.format {
+  flex: 1 1 150px;
+  padding: 0 4px;
+  font-size: 20px;
+}
+
+.submit {
+  flex: 1 1 190px;
+  min-height: 54px;
+  font-size: 19px;
+}
