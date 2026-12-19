@@ -27,6 +27,101 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/books": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search the catalog
+     * @description Search by title or author, as seen from the visitor's country.
+     *
+     *     Returns:
+     *         One page of books, with the totals of the whole search.
+     */
+    get: operations["catalog_api_search_books"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/books/featured": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Books for the home page
+     * @description List the books chosen for the home page that are free for the visitor.
+     *
+     *     Returns:
+     *         A few free books; none where nothing is free.
+     */
+    get: operations["catalog_api_featured_books"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/books/{book_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One book
+     * @description Return a book with its editions, its rights and its files.
+     *
+     *     Returns:
+     *         The book, with other free books by the same authors.
+     */
+    get: operations["catalog_api_get_book"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/files/{file_id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download a file
+     * @description Send a file, after checking the rights in the visitor's country.
+     *
+     *     A file that is not free there, or that a takedown hides, does not exist
+     *     for the visitor: the answer is the same 404.
+     *
+     *     Returns:
+     *         The file as an attachment, never stored by shared caches.
+     */
+    get: operations["catalog_api_download_file"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -38,6 +133,164 @@ export interface components {
     HealthOut: {
       /** Status */
       status: string;
+    };
+    /**
+     * FileFormat
+     * @description Formats a book can be downloaded in.
+     * @enum {string}
+     */
+    FileFormat: "epub" | "pdf" | "mobi" | "azw3";
+    /**
+     * SearchIn
+     * @description Filters of a search, as they appear in the address of the page.
+     */
+    SearchIn: {
+      /**
+       * Q
+       * @default
+       */
+      q: string;
+      /** Availability */
+      availability?: ("free" | "copyrighted") | null;
+      format?: components["schemas"]["FileFormat"] | null;
+      /** Language */
+      language?: string | null;
+      /**
+       * Page
+       * @default 1
+       */
+      page: number;
+    };
+    /**
+     * BookSummary
+     * @description A book in a list. Only ``free`` books can be downloaded.
+     */
+    BookSummary: {
+      /** Id */
+      id: number;
+      /** Title */
+      title: string;
+      /** Authors */
+      authors: string[];
+      /** First Published */
+      first_published: number | null;
+      /** Languages */
+      languages: string[];
+      availability: components["schemas"]["Rights"];
+      /** Formats */
+      formats: components["schemas"]["FileFormat"][];
+    };
+    /**
+     * Rights
+     * @description Rights of an edition in one country. Only ``FREE`` is downloadable.
+     * @enum {string}
+     */
+    Rights: "free" | "copyrighted" | "unknown";
+    /**
+     * SearchOut
+     * @description A page of results, with the totals of the whole search.
+     */
+    SearchOut: {
+      /** Items */
+      items: components["schemas"]["BookSummary"][];
+      /** Total */
+      total: number;
+      /** Free Total */
+      free_total: number;
+      /** Page */
+      page: number;
+      /** Pages */
+      pages: number;
+      /** Languages */
+      languages: string[];
+    };
+    /**
+     * BookOut
+     * @description Everything the page of a book shows.
+     */
+    BookOut: {
+      /** Id */
+      id: number;
+      /** Title */
+      title: string;
+      /** Authors */
+      authors: string[];
+      /** First Published */
+      first_published: number | null;
+      /** Languages */
+      languages: string[];
+      availability: components["schemas"]["Rights"];
+      /** Formats */
+      formats: components["schemas"]["FileFormat"][];
+      /** Synopsis */
+      synopsis: string;
+      /** Editions */
+      editions: components["schemas"]["EditionOut"][];
+      /** Related */
+      related: components["schemas"]["BookSummary"][];
+    };
+    /**
+     * ContributorOut
+     * @description A translator or illustrator.
+     */
+    ContributorOut: {
+      /** Name */
+      name: string;
+      role: components["schemas"]["ContributorRole"];
+    };
+    /**
+     * ContributorRole
+     * @description Contributions to an edition that carry rights of their own.
+     * @enum {string}
+     */
+    ContributorRole: "translator" | "illustrator";
+    /**
+     * EditionOut
+     * @description An edition, with its rights in the visitor's country.
+     */
+    EditionOut: {
+      /** Id */
+      id: number;
+      /** Title */
+      title: string;
+      /** Language */
+      language: string;
+      /** Year */
+      year: number | null;
+      /** Contributors */
+      contributors: components["schemas"]["ContributorOut"][];
+      source: components["schemas"]["SourceOut"];
+      /** Licence */
+      licence: string;
+      rights: components["schemas"]["Rights"];
+      /** Reason */
+      reason: string;
+      /** Files */
+      files: components["schemas"]["FileOut"][];
+    };
+    /**
+     * FileOut
+     * @description A file that can be downloaded from the visitor's country.
+     */
+    FileOut: {
+      /** Id */
+      id: number;
+      format: components["schemas"]["FileFormat"];
+      /** Size */
+      size: number;
+      converted_from: components["schemas"]["FileFormat"] | null;
+      /** Download Url */
+      download_url: string;
+    };
+    /**
+     * SourceOut
+     * @description Where an edition comes from, with its page there.
+     */
+    SourceOut: {
+      /** Name */
+      name: string;
+      /** Url */
+      url: string;
     };
   };
   responses: never;
@@ -65,6 +318,94 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HealthOut"];
         };
+      };
+    };
+  };
+  catalog_api_search_books: {
+    parameters: {
+      query?: {
+        q?: string;
+        availability?: ("free" | "copyrighted") | null;
+        format?: components["schemas"]["FileFormat"] | null;
+        language?: string | null;
+        page?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchOut"];
+        };
+      };
+    };
+  };
+  catalog_api_featured_books: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookSummary"][];
+        };
+      };
+    };
+  };
+  catalog_api_get_book: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookOut"];
+        };
+      };
+    };
+  };
+  catalog_api_download_file: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        file_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
