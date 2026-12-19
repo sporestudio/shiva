@@ -156,3 +156,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Book files --------------------------------------------------------------
+
+# Never served by URL: downloads go through the API, which checks the rights
+# for the visitor's country on every request.
+MEDIA_ROOT = BASE_DIR / "media"
