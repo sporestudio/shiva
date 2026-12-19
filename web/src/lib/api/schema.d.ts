@@ -96,6 +96,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/books/{book_id}/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a problem with a book
+     * @description Send a report to the admin site. It needs no account.
+     *
+     *     The session is ignored on purpose: a report is never tied to a reader.
+     *
+     *     Returns:
+     *         Nothing: the report cannot be read back.
+     */
+    post: operations["catalog_api_report_book"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/files/{file_id}/download": {
     parameters: {
       query?: never;
@@ -438,6 +463,26 @@ export interface components {
       url: string;
     };
     /**
+     * Reason
+     * @description What the report is about.
+     * @enum {string}
+     */
+    Reason: "copyright" | "wrong-details" | "broken-file" | "other";
+    /**
+     * ReportIn
+     * @description A problem with a book. The address is optional, and only to answer.
+     */
+    ReportIn: {
+      reason: components["schemas"]["Reason"];
+      /** Message */
+      message: string;
+      /**
+       * Contact Email
+       * @default
+       */
+      contact_email: string;
+    };
+    /**
      * AccountOut
      * @description The account of the signed-in reader.
      */
@@ -585,6 +630,30 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["BookOut"];
         };
+      };
+    };
+  };
+  catalog_api_report_book: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

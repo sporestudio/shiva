@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from catalog.models import RightsStatus
+from catalog.models import RightsStatus, TakedownRequest
 from catalog.rights import COUNTRIES, RightsHolder, assess
 from catalog.text import normalize
 
@@ -71,3 +71,17 @@ def refresh_work(work: Work, on: date) -> None:
     index_work(work)
     for edition in work.editions.all():
         update_rights(edition, on)
+
+
+def report_problem(work: Work, reason: TakedownRequest.Reason, message: str, contact_email: str = "") -> None:
+    """Keep a report for the admin site, where the book can be hidden at once.
+
+    Args:
+        work: The book it is about. Its title is kept, in case it is deleted.
+        reason: What the report is about.
+        message: The explanation.
+        contact_email: Where to answer; empty when the person did not say.
+    """
+    TakedownRequest.objects.create(
+        work=work, work_title=work.title, reason=reason, message=message, contact_email=contact_email
+    )
