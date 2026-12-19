@@ -926,7 +926,7 @@
         "type": "object"
       },
       "SourceOut": {
-        "description": "Where an edition comes from, with its page there.",
+        "description": "Where an edition comes from, with its page there and its terms.\n\n``notice`` is the text that its licence asks to show with every copy.",
         "properties": {
           "name": {
             "title": "Name",
@@ -935,11 +935,21 @@
           "url": {
             "title": "Url",
             "type": "string"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "terms_url": {
+            "title": "Terms Url",
+            "type": "string"
           }
         },
         "required": [
           "name",
-          "url"
+          "url",
+          "notice",
+          "terms_url"
         ],
         "title": "SourceOut",
         "type": "object"

@@ -23,7 +23,12 @@ export function bookEdition(changes: Partial<Edition> = {}): Edition {
     language: "en",
     year: 1813,
     contributors: [],
-    source: { name: "Project Gutenberg", url: "https://www.gutenberg.org/ebooks/1342" },
+    source: {
+      name: "Project Gutenberg",
+      url: "https://www.gutenberg.org/ebooks/1342",
+      notice: "",
+      terms_url: "https://www.gutenberg.org/policy/license.html",
+    },
     licence: "",
     licence_url: "",
     rights: "free",

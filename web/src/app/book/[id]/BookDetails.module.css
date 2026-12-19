@@ -35,6 +35,10 @@
   margin: 0 0 28px;
 }
 
+.notice {
+  margin: 20px 0 0;
+}
+
 .notes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));

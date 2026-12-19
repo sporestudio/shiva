@@ -136,7 +136,7 @@ def with_details(works: QuerySet[Work], country: str) -> QuerySet[Work]:
         The works with ``shown_editions``; each edition has
         ``country_rights`` (none or one) and ``free_files``.
     """
-    editions = visible_editions().select_related("source")
+    editions = visible_editions().defer("source_record").select_related("source")
     return works.prefetch_related(
         "authors",
         Prefetch(

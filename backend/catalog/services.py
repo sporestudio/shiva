@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from catalog.models import RightsStatus, TakedownRequest
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
+
+from catalog.models import Edition, RightsStatus, TakedownRequest, Work
 from catalog.rights import COUNTRIES, RightsHolder, assess
 from catalog.text import normalize
 
 if TYPE_CHECKING:
     from datetime import date
-
-    from catalog.models import Edition, Work
 
 
 def index_work(work: Work) -> None:
@@ -47,7 +48,7 @@ def update_rights(edition: Edition, on: date) -> None:
         RightsHolder(person.name, person.role, person.death_year, edition.year) for person in edition.contributors.all()
     ]
     # Without the original language nobody can tell, so a translator is needed.
-    is_translation = edition.language != work.original_language
+    is_translation = edition.may_be_translated or edition.language != work.original_language
     licence = edition.get_licence_display() if edition.licence else ""
     for country in COUNTRIES:
         result = assess(holders, is_translation=is_translation, open_licence=licence, country=country, on=on)
@@ -71,6 +72,36 @@ def refresh_work(work: Work, on: date) -> None:
     index_work(work)
     for edition in work.editions.all():
         update_rights(edition, on)
+
+
+def refresh_outdated_rights(on: date) -> int:
+    """Compute again the rights that were decided in another year.
+
+    Each work is locked before it is read: a correction made meanwhile in the
+    admin site is either seen here or computed after this.
+
+    Copyright ends on 1 January, so one pass a year is enough. It also covers
+    the editions without a status in a country, after adding its table.
+
+    Args:
+        on: The date to decide for.
+
+    Returns:
+        How many editions were computed.
+    """
+    outdated = Q()
+    for country in COUNTRIES:
+        of_this_year = RightsStatus.objects.filter(edition=OuterRef("pk"), country=country, calculated_on__year=on.year)
+        outdated |= Q(~Exists(of_this_year))
+    keys = list(Edition.objects.filter(outdated).values_list("pk", "work_id"))
+    for edition_id, work_id in keys:
+        with transaction.atomic():
+            work = Work.objects.select_for_update().get(pk=work_id)
+            edition = Edition.objects.defer("source_record").filter(pk=edition_id, work=work).first()
+            if edition is not None:  # If it was moved to another work, that computed its rights.
+                edition.work = work
+                update_rights(edition, on)
+    return len(keys)
 
 
 def report_problem(work: Work, reason: TakedownRequest.Reason, message: str, contact_email: str = "") -> None:

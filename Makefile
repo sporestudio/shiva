@@ -11,7 +11,7 @@ MANAGE  := cd backend && .venv/bin/python manage.py
 # has to know it, to trust its forms and to build the links of the emails.
 WEB_PORT ?= 3001
 
-.PHONY: help setup dev services services-stop backend web worker migrations migrate seed api-types lint typecheck test check
+.PHONY: help setup dev services services-stop backend web worker migrations migrate seed unseed ingest api-types lint typecheck test check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -48,6 +48,13 @@ migrate: ## Apply migrations
 
 seed: ## Load a small sample catalog with made-up files (development only)
 	$(MANAGE) seed_catalog
+
+unseed: ## Delete the sample catalog, with its places in the personal libraries
+	$(MANAGE) seed_catalog --remove
+
+FILES ?= 100
+ingest: ## Read the Project Gutenberg catalog and copy its FILES=100 most read free books
+	$(MANAGE) ingest_gutenberg --files $(FILES)
 
 api-types: ## Export the OpenAPI schema and regenerate the web's API types
 	$(MANAGE) export_openapi_schema --api config.api.api --indent 2 --output ../web/src/lib/api/openapi.json

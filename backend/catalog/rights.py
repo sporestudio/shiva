@@ -178,7 +178,7 @@ def missing_fact(holders: list[RightsHolder], *, is_translation: bool) -> str:
     if "author" not in roles:
         return "The author of this book is not known for certain."
     if is_translation and "translator" not in roles:
-        return "This edition is a translation, and we do not know who translated it."
+        return "This edition may be a translation, and we do not know who translated it."
     for holder in holders:
         if holder.death_year is None:
             return f"We do not know when {describe(holder)} died."

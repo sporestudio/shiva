@@ -31,9 +31,9 @@ An optional account keeps a personal library (downloaded, to read, alerts) and p
 download only, with no built-in reader. The full product brief, with screens and copy, is in
 [`docs/brief.md`](docs/brief.md).
 
-**Current status:** every screen of the first version works with a sample catalog: search, books, downloads, accounts,
-library and reports. The next step is the Project Gutenberg connector. Steps and open items are tracked in
-[`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up to date when the status changes.
+**Current status:** every screen of the first version works with the real catalog of Project Gutenberg. There is no
+release until everything works. The next steps are more sources and the containers. Steps and open items are tracked
+in [`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up to date when the status changes.
 
 ## Legal ground rules
 
@@ -120,7 +120,8 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Start only PostgreSQL and Redis | `make services` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
-| Load a small sample catalog with made-up files | `make seed` |
+| Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
+| Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
 | Regenerate the web's API types | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |

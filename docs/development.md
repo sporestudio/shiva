@@ -10,6 +10,7 @@ How to set up the project, the everyday commands, the Git workflow and the Claud
 | Poetry | 2.x | Installed with pipx |
 | Node.js | 26 | `web/.nvmrc` |
 | pnpm | 12.x | `packageManager` in `web/package.json` |
+| rsync | 3.x | Reads the mirror of Project Gutenberg |
 | Docker + Compose | 29 / 5.x | Runs PostgreSQL and Redis |
 
 The author's shell exports `VIRTUAL_ENV` pointing at the pyenv interpreter. Poetry would then install into pyenv
@@ -38,7 +39,8 @@ Run `make help` for the full list.
 | Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
-| Load a small sample catalog with made-up files | `make seed` |
+| Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
+| Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
 | Regenerate the API types for the web | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |

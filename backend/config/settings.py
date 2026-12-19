@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import django_stubs_ext
+from celery.schedules import crontab
 
 from config.env import env_bool, env_int, env_list, env_str, load_dotenv
 
@@ -160,6 +161,16 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TIMEZONE = "UTC"
+# Redis hands a task to another worker when nobody confirms it in this time:
+# longer than the longest task.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 8 * 60 * 60}
+CELERY_BEAT_SCHEDULE = {
+    "ingest-gutenberg": {"task": "ingest.tasks.ingest_gutenberg", "schedule": crontab(hour="4", minute="40")},
+}
+
+# Books copied every night. The first copy of a catalog takes many nights, so
+# it neither floods the mirror nor fills the storage at once.
+INGEST_FILES_PER_RUN = env_int("INGEST_FILES_PER_RUN", 500)
 
 # Internationalization ----------------------------------------------------
 

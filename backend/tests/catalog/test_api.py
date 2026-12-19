@@ -150,7 +150,12 @@ def test_a_free_book_explains_why_and_offers_its_files(client: Client) -> None:
     [shown] = book["editions"]
     assert shown["rights"] == "free"
     assert shown["reason"] == "For the tests."
-    assert shown["source"] == {"name": "Test Source", "url": "https://example.org"}
+    assert shown["source"] == {
+        "name": "Test Source",
+        "url": "https://example.org",
+        "notice": "",
+        "terms_url": "https://example.org/terms",
+    }
     assert shown["contributors"] == [{"name": "Ana Ruiz", "role": "illustrator"}]
     assert [(file["format"], file["converted_from"]) for file in shown["files"]] == [("epub", None), ("pdf", "epub")]
     assert shown["files"][0]["download_url"] == f"/api/files/{original.pk}/download"

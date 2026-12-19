@@ -5,16 +5,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib import admin
+from django.contrib.postgres.forms import SimpleArrayField
+from django.db.models import Model
+from django.forms import Textarea
 from django.utils import timezone
 
-from catalog.models import Author, Contributor, Edition, File, RightsStatus, Source, TakedownRequest, Work
+from catalog.models import Author, Contributor, Correctable, Edition, File, RightsStatus, Source, TakedownRequest, Work
 from catalog.services import index_work, refresh_work
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from django.db.models import QuerySet
+    from django.db.models import Field, QuerySet
     from django.forms import BaseInlineFormSet, ModelForm
     from django.http import HttpRequest
 
@@ -45,8 +48,29 @@ def unhide(_admin: admin.ModelAdmin[Any], _request: HttpRequest, queryset: Query
     set_hidden(queryset.exclude(hidden_at=None), None)
 
 
+class KeptAdmin[Item: Model](admin.ModelAdmin[Item]):
+    """Admin of what can be hidden but not deleted.
+
+    The ingest would create a deleted book again, visible. Hidden, it stays
+    hidden.
+    """
+
+    def has_delete_permission(self, request: HttpRequest, obj: Item | None = None) -> bool:  # noqa: ARG002 - Django's signature
+        """Forbid deleting."""
+        return False
+
+
+class CorrectableAdmin[Item: Correctable](admin.ModelAdmin[Item]):
+    """Admin of what a source fills in: it remembers what was corrected."""
+
+    def save_model(self, request: HttpRequest, obj: Item, form: ModelForm[Item], change: bool) -> None:  # noqa: FBT001 - Django's signature
+        """Save the item, and keep the sources from writing what changed."""
+        obj.corrected_fields = sorted({*obj.corrected_fields, *form.changed_data})
+        super().save_model(request, obj, form, change)
+
+
 @admin.register(Author)
-class AuthorAdmin(admin.ModelAdmin[Author]):
+class AuthorAdmin(CorrectableAdmin[Author]):
     """Admin for authors; the years decide the rights."""
 
     list_display = ("sort_name", "birth_year", "death_year")
@@ -57,6 +81,10 @@ class AuthorAdmin(admin.ModelAdmin[Author]):
         super().save_model(request, obj, form, change)
         for work in obj.works.all():
             refresh_work(work, timezone.localdate())
+
+    def has_delete_permission(self, request: HttpRequest, obj: Author | None = None) -> bool:
+        """Keep the authors of a source: it would bring them back without their corrections."""
+        return super().has_delete_permission(request, obj) and not (obj and obj.identities.exists())
 
     def delete_model(self, request: HttpRequest, obj: Author) -> None:
         """Delete the author; the rights of the works depended on it."""
@@ -74,17 +102,25 @@ class AuthorAdmin(admin.ModelAdmin[Author]):
 
 
 class EditionInline(admin.TabularInline[Edition, Work]):
-    """The editions of a work, to reach them from its page."""
+    """The editions of a work, to reach them from its page. They are edited in their own."""
 
     model = Edition
     fields = ("title", "language", "year", "source", "source_identifier", "hidden_at")
-    readonly_fields = ("hidden_at",)
     extra = 0
+    can_delete = False
     show_change_link = True
+
+    def has_add_permission(self, request: HttpRequest, obj: Work | None = None) -> bool:  # noqa: ARG002 - Django's signature
+        """Forbid adding editions here."""
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Work | None = None) -> bool:  # noqa: ARG002 - Django's signature
+        """Forbid editing them here."""
+        return False
 
 
 @admin.register(Work)
-class WorkAdmin(admin.ModelAdmin[Work]):
+class WorkAdmin(KeptAdmin[Work], CorrectableAdmin[Work]):
     """Admin for works: home page selection and takedowns."""
 
     list_display = ("title", "first_published", "is_featured", "hidden_at")
@@ -94,6 +130,16 @@ class WorkAdmin(admin.ModelAdmin[Work]):
     inlines = (EditionInline,)
     readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
     actions = (hide, unhide)
+
+    def formfield_for_dbfield(self, db_field: Field[Any, Any], request: HttpRequest, **kwargs: Any) -> Any:  # noqa: ANN401 - Django's signature
+        """Write one subject per line: many of them have commas."""
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if isinstance(field, SimpleArrayField):
+            field.delimiter = "\n"
+            field.widget = Textarea()
+            field.help_text = "One per line."
+            field.show_hidden_initial = False
+        return field
 
     def save_related(
         self,
@@ -136,7 +182,7 @@ class RightsStatusInline(admin.TabularInline[RightsStatus, Edition]):
 
 
 @admin.register(Edition)
-class EditionAdmin(admin.ModelAdmin[Edition]):
+class EditionAdmin(KeptAdmin[Edition], CorrectableAdmin[Edition]):
     """Admin for editions: contributors, rights and takedowns."""
 
     list_display = ("title", "language", "source", "source_identifier", "hidden_at")
@@ -146,6 +192,11 @@ class EditionAdmin(admin.ModelAdmin[Edition]):
     inlines = (ContributorInline, RightsStatusInline)
     readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
     actions = (hide, unhide)
+
+    def get_readonly_fields(self, request: HttpRequest, obj: Edition | None = None) -> tuple[str, ...]:
+        """Keep the identifier of an ingested edition: without it, the source would add the book again."""
+        fields = tuple(super().get_readonly_fields(request, obj))
+        return (*fields, "source", "source_identifier") if obj and obj.source_record else fields
 
     def save_related(
         self,
@@ -160,7 +211,7 @@ class EditionAdmin(admin.ModelAdmin[Edition]):
 
 
 @admin.register(File)
-class FileAdmin(admin.ModelAdmin[File]):
+class FileAdmin(KeptAdmin[File]):
     """Admin for files and their takedowns."""
 
     list_display = ("edition", "format", "size", "converted_from", "hidden_at")

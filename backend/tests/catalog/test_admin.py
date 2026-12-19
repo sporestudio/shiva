@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from django.urls import reverse
 
-from catalog.models import Rights, TakedownRequest, Work
+from catalog.models import AuthorIdentity, Edition, Rights, TakedownRequest, Work
 from tests.catalog.factories import make_author, make_edition
 
 if TYPE_CHECKING:
@@ -38,6 +38,35 @@ def test_items_can_be_hidden_and_shown_again(admin_client: Client, model: str) -
     run_action(admin_client, model, "unhide", item.pk)
     item.refresh_from_db()
     assert item.hidden_at is None
+
+
+@pytest.mark.parametrize("model", ["work", "edition", "file"])
+def test_items_cannot_be_deleted(admin_client: Client, model: str) -> None:
+    """The next ingest would bring them back, visible."""
+    edition = make_edition()
+    item = {"work": edition.work, "edition": edition, "file": edition.files.get()}[model]
+
+    page = admin_client.post(reverse(f"admin:catalog_{model}_delete", args=[item.pk]), {"post": "yes"})
+
+    assert page.status_code == 403
+    item.refresh_from_db()
+
+
+def test_what_came_from_a_source_keeps_its_identity(admin_client: Client) -> None:
+    """Without it, the next ingest would add the book and the author again."""
+    edition = make_edition()
+    author = edition.work.authors.get()
+    page = reverse("admin:catalog_edition_change", args=[edition.pk])
+    assert 'name="source_identifier"' in admin_client.get(page).content.decode()
+
+    Edition.objects.update(source_record={"identifier": "1"})
+    AuthorIdentity.objects.create(author=author, source=edition.source, identifier="68")
+
+    assert 'name="source_identifier"' not in admin_client.get(page).content.decode()
+    data = {"action": "delete_selected", "_selected_action": [author.pk], "post": "yes"}
+    admin_client.post(reverse("admin:catalog_author_changelist"), data)
+    assert admin_client.post(reverse("admin:catalog_author_delete", args=[author.pk])).status_code == 403
+    author.refresh_from_db()
 
 
 def test_accepting_a_report_hides_the_book(admin_client: Client) -> None:
@@ -94,6 +123,24 @@ def test_works_saved_in_the_admin_are_searchable(admin_client: Client) -> None:
     renamed = {"name": "Mary W. Shelley", "sort_name": "Shelley, Mary W."}
     assert admin_client.post(reverse("admin:catalog_author_change", args=[author.pk]), renamed).status_code == 302
     assert Work.objects.get().search_text == "frankenstein mary w shelley"
+
+
+def test_subjects_with_commas_stay_whole(admin_client: Client) -> None:
+    """The headings of the libraries are full of them."""
+    work = make_edition().work
+    work.subjects = ["Shakespeare, William, 1564-1616 -- Adaptations", "Drama"]
+    work.save()
+    page = reverse("admin:catalog_work_change", args=[work.pk])
+    text = admin_client.get(page).context["adminform"].form["subjects"].value()
+    data = {"title": "X", "sort_title": "X", "subjects": text, "editions-TOTAL_FORMS": 0, "editions-INITIAL_FORMS": 0}
+
+    data["subjects"] = "\r\n".join(text) if isinstance(text, list) else text
+    assert admin_client.post(page, data).status_code == 302
+
+    subjects = work.subjects
+    work.refresh_from_db()
+    assert work.subjects == subjects
+    assert "subjects" not in work.corrected_fields
 
 
 def test_editions_saved_in_the_admin_are_searchable(admin_client: Client) -> None:

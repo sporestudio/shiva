@@ -20,7 +20,7 @@ TypeScript. See [design decisions](docs/design-decisions.md).
 ```sh
 make setup      # dependencies, .env, Git hooks
 make dev        # everything: http://localhost:3001, and the API at http://localhost:8000/api/docs
-make seed       # in another terminal, the first time: a small sample catalog
+make ingest     # in another terminal, the first time: the catalog of Project Gutenberg and 100 books
 ```
 
 More in [development](docs/development.md). Documentation index: [docs/](docs/README.md).

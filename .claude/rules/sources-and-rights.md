@@ -21,14 +21,18 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
   metadata and of the files, and what may be linked or mirrored. No connector without that page.
 - **Build our own index.** Ingest runs as a nightly Celery task from each source's bulk catalog or dump. Searches hit
   our PostgreSQL index, never the sources in real time.
-- One connector per source in `backend/ingest/<source>.py`. A connector turns the source's records into our catalog
-  types; it does not decide rights.
+- One connector per source in `backend/ingest/<source>.py`. A connector returns the types of `ingest/records.py`; only
+  `ingest/loader.py` writes them, and only `catalog/rights.py` decides rights. The loader applies what the source
+  changed, never what an admin corrected, and hides what the source withdraws.
+- What an admin changes in an author, a work or an edition is kept in `corrected_fields`, and no source writes it again.
+  A contributor with another year than the source's is kept too.
+- Books are hidden, never deleted: the ingest would bring a deleted one back.
 
 ## Source-specific terms
 
-- **Project Gutenberg:** use the offline catalog (RDF/CSV), never its website (robots are blocked). Don't hotlink its
-  files: link to the book page or serve our own copy from a mirror. No ad-supported pages that make Gutenberg pay for
-  bandwidth. The `copyright` field means US status only.
+- **Project Gutenberg:** use the offline catalog (RDF) and the files of its mirror, by rsync, never its website
+  (robots are blocked). Don't hotlink its files: link to the book page or serve our own copy from a mirror. No
+  ad-supported pages that make Gutenberg pay for bandwidth. The `copyright` field means US status only.
 - **Open Library:** at most 1 request/s, or 3/s with a User-Agent that names the app and a contact. No HTML scraping,
   no spreading requests across IPs. It is not a backend for a high-traffic service: use the monthly dumps for bulk
   data. `ebook_access` is `public`, `borrowable`, `printdisabled` or `no_ebook`.
@@ -50,6 +54,9 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
   its author is taken to be alive when it was published.
 - An edition in another language than the original, or of a work whose original language is not recorded, is a
   translation: without a recorded translator it is `unknown`. Record introductions and notes as a contributor too.
+- When a source does not record the original language, a connector may infer it only from its subjects, as described in
+  the page of the source, and never when anything speaks of a translation. `Edition.may_be_translated` then asks for a
+  translator, whatever the work says.
 - Only the year of death is stored, so a year split by a change of law gets the longer term (Spain, 1987).
 - An open licence stated by the source (CC0, CC BY, CC BY-SA) makes the edition `free`. Licences with NC or ND
   conditions are not in the list: adding one needs a decision.
