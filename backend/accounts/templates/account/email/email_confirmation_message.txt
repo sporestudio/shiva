@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+
+{% block content %}{% autoescape off %}Somebody asked for a library card with this email address. If it was you, open this page to confirm it:
+
+{{ activate_url }}
+
+If it was not you, ignore this message.{% endautoescape %}{% endblock content %}

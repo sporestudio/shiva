@@ -40,10 +40,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.postgres",
     "ninja",
+    # Before allauth: its email templates replace the ones allauth brings.
+    "accounts",
     "allauth",
     "allauth.account",
     "allauth.headless",
-    "accounts",
     "catalog",
     "ingest",
     "library",
@@ -91,6 +92,12 @@ DATABASES = {
     },
 }
 
+# Holds the counters of the rate limits. Without a shared cache each process
+# counts on its own, which is only good enough for development.
+CACHE_URL = env_str("CACHE_URL", "")
+if CACHE_URL:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": CACHE_URL}}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Accounts ----------------------------------------------------------------
@@ -115,6 +122,8 @@ AUTH_PASSWORD_VALIDATORS = [
 HEADLESS_ONLY = True
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": f"{WEB_ORIGIN}/account/verify-email/{{key}}",
+    # The form to ask for the link is part of the account screen.
+    "account_reset_password": f"{WEB_ORIGIN}/account",
     "account_reset_password_from_key": f"{WEB_ORIGIN}/account/password/reset/{{key}}",
     "account_signup": f"{WEB_ORIGIN}/account",
 }
@@ -122,7 +131,14 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupForm"
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+
+# allauth limits the attempts to sign in, join or reset a password by address.
+# Without the number of proxies in front, every visitor shares the address of
+# the proxy, and so the limit.
+ALLAUTH_TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
