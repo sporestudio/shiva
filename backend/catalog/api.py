@@ -12,10 +12,12 @@ from django.urls import reverse
 from ninja import Query, Router, Schema
 from pydantic import Field
 
+from accounts.models import User
 from catalog.country import visitor_country
 from catalog.models import ContributorRole, FileFormat, Rights, Work
 from catalog.search import Filters, downloadable_files, search, visible_editions, visible_works, with_details
 from config.http import not_shared
+from library.services import record_download
 
 router = Router(tags=["catalog"])
 
@@ -259,10 +261,13 @@ def download_file(request: HttpRequest, file_id: int) -> FileResponse:
     """Send a file, after checking the rights in the visitor's country.
 
     A file that is not free there, or that a takedown hides, does not exist
-    for the visitor: the answer is the same 404.
+    for the visitor: the answer is the same 404. A signed-in reader finds the
+    book in their library afterwards; nothing is kept about anybody else.
 
     Returns:
         The file as an attachment, never stored by shared caches.
     """
     file = get_object_or_404(downloadable_files(visitor_country(request)), pk=file_id)
+    if isinstance(request.user, User):
+        record_download(request.user, file)
     return FileResponse(file.content.open("rb"), as_attachment=True, filename=f"{file.edition.title}.{file.format}")

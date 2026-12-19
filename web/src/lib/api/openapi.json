@@ -208,7 +208,7 @@
             "description": "OK"
           }
         },
-        "description": "Send a file, after checking the rights in the visitor's country.\n\nA file that is not free there, or that a takedown hides, does not exist\nfor the visitor: the answer is the same 404.\n\nReturns:\n    The file as an attachment, never stored by shared caches.",
+        "description": "Send a file, after checking the rights in the visitor's country.\n\nA file that is not free there, or that a takedown hides, does not exist\nfor the visitor: the answer is the same 404. A signed-in reader finds the\nbook in their library afterwards; nothing is kept about anybody else.\n\nReturns:\n    The file as an attachment, never stored by shared caches.",
         "tags": [
           "catalog"
         ]
@@ -292,6 +292,165 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/library": {
+      "get": {
+        "operationId": "library_api_get_library",
+        "summary": "Every shelf of the reader",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "List the books of the reader, the last change first.\n\nIt is not paginated: the page counts and searches the shelves on its own,\nand one person fills them by hand. A book that a takedown hides is left\nout, and comes back if the takedown is undone.\n\nReturns:\n    The entries of every shelf.",
+        "tags": [
+          "library"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/library/books/{book_id}": {
+      "get": {
+        "operationId": "library_api_get_shelves",
+        "summary": "Where the reader has a book",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "schema": {
+              "title": "Book Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelvesOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Tell on which shelves a book is, for the buttons of its page.\n\nReturns:\n    The shelves; none for a book that the reader never kept.",
+        "tags": [
+          "library"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/library/books/{book_id}/{shelf}": {
+      "put": {
+        "operationId": "library_api_keep_book",
+        "summary": "Keep a book",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "schema": {
+              "title": "Book Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "shelf",
+            "schema": {
+              "enum": [
+                "to_read",
+                "alert"
+              ],
+              "title": "Shelf",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Save a book for later, or ask for an alert when it becomes free.\n\nReturns:\n    Nothing, also when it was already there.",
+        "tags": [
+          "library"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "library_api_remove_book",
+        "summary": "Remove a book",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "schema": {
+              "title": "Book Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "shelf",
+            "schema": {
+              "description": "The three lists of \"My library\".",
+              "enum": [
+                "downloaded",
+                "to_read",
+                "alert"
+              ],
+              "title": "Shelf",
+              "type": "string"
+            },
+            "required": true,
+            "description": "The three lists of \"My library\"."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Remove a book from one shelf.\n\nReturns:\n    Nothing, also when it was not there.",
+        "tags": [
+          "library"
+        ],
         "security": [
           {
             "SessionAuth": []
@@ -800,6 +959,67 @@
           "email_alerts"
         ],
         "title": "Preferences",
+        "type": "object"
+      },
+      "EntryOut": {
+        "description": "A book on a shelf, as it is for the reader's country today.\n\n``format`` is the last format downloaded, only on the Downloaded shelf.",
+        "properties": {
+          "shelf": {
+            "$ref": "#/components/schemas/Shelf"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "book": {
+            "$ref": "#/components/schemas/BookSummary"
+          }
+        },
+        "required": [
+          "shelf",
+          "format",
+          "changed_at",
+          "book"
+        ],
+        "title": "EntryOut",
+        "type": "object"
+      },
+      "Shelf": {
+        "description": "The three lists of \"My library\".",
+        "enum": [
+          "downloaded",
+          "to_read",
+          "alert"
+        ],
+        "title": "Shelf",
+        "type": "string"
+      },
+      "ShelvesOut": {
+        "description": "The shelves where the reader has one book.",
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/Shelf"
+            },
+            "title": "Shelves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shelves"
+        ],
+        "title": "ShelvesOut",
         "type": "object"
       }
     },
