@@ -9,7 +9,9 @@ from urllib.parse import unquote
 
 import pytest
 from allauth.account.models import EmailAddress
+from django.contrib.admin.models import LogEntry
 from django.test import Client
+from django.urls import reverse
 
 from accounts.models import User
 
@@ -132,6 +134,21 @@ def test_deleting_the_account_deletes_its_data(client: Client, reader: User) -> 
     assert not User.objects.filter(pk=reader.pk).exists()
     assert not EmailAddress.objects.exists()
     assert client.get("/api/account").status_code == HTTPStatus.UNAUTHORIZED
+
+
+def test_deleting_the_account_clears_the_log_of_the_admin_site(client: Client, admin_client: Client) -> None:
+    """The log names readers by their address, so their entries go too."""
+    page = reverse("admin:accounts_user_add")
+    for email in (EMAIL, "other@example.org"):
+        admin_client.post(
+            page, {"email": email, "password1": PASSWORD, "password2": PASSWORD, "usable_password": "true"}
+        )
+    assert LogEntry.objects.filter(object_repr=EMAIL).exists()
+    client.force_login(User.objects.get(email=EMAIL), "django.contrib.auth.backends.ModelBackend")
+
+    assert client.delete("/api/account").status_code == HTTPStatus.NO_CONTENT
+
+    assert list(LogEntry.objects.values_list("object_repr", flat=True)) == ["other@example.org"]
 
 
 def test_deleting_the_account_needs_the_csrf_token(reader: User) -> None:
