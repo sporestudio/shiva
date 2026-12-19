@@ -66,7 +66,23 @@ class Hideable(models.Model):
         abstract = True
 
 
-class Author(models.Model):
+class Correctable(models.Model):
+    """Something that a source fills in and an admin can correct."""
+
+    corrected_fields = ArrayField(
+        models.CharField(max_length=50),
+        default=list,
+        editable=False,
+        help_text="What was changed in the admin site: no source writes it again.",
+    )
+
+    class Meta:
+        """Abstract: each model gets its own column."""
+
+        abstract = True
+
+
+class Author(Correctable):
     """A person who wrote a work. The death year decides most rights."""
 
     name = models.CharField(max_length=300)
@@ -95,7 +111,7 @@ class Author(models.Model):
         return self.name
 
 
-class Work(Hideable):
+class Work(Hideable, Correctable):
     """A book, whatever the edition or the language."""
 
     title = models.CharField(max_length=500)
@@ -134,6 +150,7 @@ class Source(models.Model):
     slug = models.SlugField(unique=True)
     homepage = models.URLField()
     terms_url = models.URLField("terms of use")
+    notice = models.TextField(blank=True, help_text="A text that its licence asks to show next to every copy.")
     access_method = models.CharField(max_length=200, help_text="How the catalog is read, such as a nightly dump.")
     last_synced_at = models.DateTimeField(null=True, blank=True)
 
@@ -173,12 +190,15 @@ class AuthorIdentity(models.Model):
         return f"{self.source} {self.identifier}"
 
 
-class Edition(Hideable):
+class Edition(Hideable, Correctable):
     """One published text of a work, as a source describes it."""
 
     work = models.ForeignKey(Work, on_delete=models.CASCADE, related_name="editions")
     title = models.CharField(max_length=500)
     language = models.CharField(max_length=3, help_text="ISO 639 code, such as en or fr.")
+    may_be_translated = models.BooleanField(
+        default=False, help_text="Whatever the original language says, it then needs a translator to be free."
+    )
     publisher = models.CharField(max_length=300, blank=True)
     year = models.SmallIntegerField(null=True, blank=True)
     licence = models.CharField(

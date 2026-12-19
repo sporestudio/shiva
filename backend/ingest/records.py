@@ -48,6 +48,8 @@ class Record:
         language: ISO 639 code of the text.
         original_language: The language the work was written in; empty when
             the source does not settle it.
+        may_be_translated: Whether something in the record speaks of a
+            translation. Without a translator the rights are then unknown.
         authors: Who wrote the work.
         contributors: Everybody else with rights of their own.
         subjects: The subjects, as the source writes them.
@@ -59,6 +61,7 @@ class Record:
     sort_title: str
     language: str
     original_language: str
+    may_be_translated: bool
     authors: tuple[Person, ...]
     contributors: tuple[Contribution, ...]
     subjects: tuple[str, ...]

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from ingest.gutenberg import display_name, read_book, sort_title
-from tests.ingest.mirror import AUSTEN, rdf
+from ingest.gutenberg import display_name, read_book, read_catalog, sort_title
+from ingest.records import SourceError
+from tests.ingest.mirror import AUSTEN, Mirror, rdf
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 CERVANTES = ("505", "Cervantes Saavedra, Miguel de", 1547, 1616)
 ORMSBY = ("506", "Ormsby, John", 1829, 1895)
@@ -59,6 +63,8 @@ def test_what_we_cannot_use_is_left_out(changes: dict[str, Any]) -> None:
     ("expected", "changes"),
     [
         ("en", {"classes": ["PS"]}),
+        ("en", {"classes": ["PR", "PZ"]}),
+        ("en", {"headings": ["Great Britain -- History -- Fiction"]}),
         ("en", {"classes": [], "headings": ["English poetry -- 19th century"]}),
         ("es", {"classes": ["PQ"], "headings": ["Spanish drama"], "languages": ["es"]}),
         # The class says Romance literature, which may be a translation.
@@ -70,6 +76,15 @@ def test_what_we_cannot_use_is_left_out(changes: dict[str, Any]) -> None:
         ("", {"classes": ["PR"], "title": "Beowulf, translated out of the Old English"}),
         ("", {"classes": ["PR"], "headings": ["French literature -- History"]}),
         ("", {"classes": ["DA"]}),
+        # A class alone also holds studies, which may come from any language.
+        ("", {"headings": ["Shakespeare, William, 1564-1616"]}),
+        ("", {"headings": ["English drama -- History and criticism"]}),
+        ("", {"headings": ["English poetry -- Middle English, 1100-1500"]}),
+        ("", {"headings": ["English poetry -- Modernized versions"]}),
+        ("", {"classes": ["PQ", "PR"]}),
+        ("", {"title": "The Romance of Tristan, Done into English by a Friend"}),
+        ("", {"title": "The Talisman, from the Russian of Alexander Pushkin"}),
+        ("", {"more": "<dcterms:description>Retold for children.</dcterms:description>"}),
     ],
 )
 def test_the_original_language_is_only_stated_when_it_is_clear(expected: str, changes: dict[str, Any]) -> None:
@@ -78,6 +93,65 @@ def test_the_original_language_is_only_stated_when_it_is_clear(expected: str, ch
 
     assert item is not None
     assert item.record.original_language == expected
+
+
+def test_a_sign_of_a_translation_is_kept() -> None:
+    """Another edition may settle the original language, and this one still needs its translator."""
+    plain, signed = read_book(rdf(1)), read_book(rdf(2, "Emma, from the French of Madame Dupont"))
+
+    assert plain is not None
+    assert signed is not None
+    assert (plain.record.may_be_translated, signed.record.may_be_translated) == (False, True)
+    modernised = read_book(rdf(3, headings=["English poetry -- Modernized versions"]))
+    assert modernised is not None
+    assert modernised.record.may_be_translated
+
+
+def test_a_person_with_two_roles_is_read_in_both() -> None:
+    """The catalog describes them once, and refers to them the second time."""
+    reference = '<marcrel:trl rdf:resource="2009/agents/506"/><marcrel:edt rdf:resource="2009/agents/999"/>'
+    item = read_book(rdf(1, authors=[ORMSBY], more=reference))
+
+    assert item is not None
+    people = [(entry.person.name, entry.role, entry.person.death_year) for entry in item.record.contributors]
+    assert people[0] == ("John Ormsby", "translator", 1895)
+    # Nobody describes the other one: without a year, the rights are unknown.
+    assert (people[1][0], people[1][2]) == ("Unnamed", None)
+
+
+def test_two_people_with_one_name_count_as_the_one_who_lasts_longer() -> None:
+    """Only one of them fits in the catalog."""
+    item = read_book(rdf(1, others=[("ill", ("1", "Smith, John", 1800, year)) for year in (1870, 1960, 1890)]))
+
+    assert item is not None
+    assert [entry.person.death_year for entry in item.record.contributors] == [1960]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Introduction by Henry Morley -- The Vision", ["Unnamed"]),
+        ("With explanatory notes written by a friend", ["Unnamed"]),
+        ("With notes by the author", []),
+        ("Notes on a journey", []),
+    ],
+)
+def test_somebody_that_no_role_names_is_not_forgotten(text: str, expected: list[str]) -> None:
+    """Nobody knows their year of death, so the rights stay unknown."""
+    item = read_book(rdf(1, more=f"<dcterms:tableOfContents>{text}</dcterms:tableOfContents>"))
+
+    assert item is not None
+    assert [entry.person.name for entry in item.record.contributors] == expected
+
+
+def test_a_broken_archive_is_an_error(tmp_path: Path) -> None:
+    """A catalog cut short must not be read as a shorter catalog."""
+    path = tmp_path / "catalog.tar.bz2"
+    content = Mirror({number: rdf(number) for number in range(50)}).archive()
+    path.write_bytes(content[: len(content) // 2])
+
+    with pytest.raises(SourceError, match="cannot be read"):
+        list(read_catalog(path))
 
 
 def test_years_that_contradict_each_other_are_left_out() -> None:

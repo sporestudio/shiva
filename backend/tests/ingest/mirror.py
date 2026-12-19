@@ -50,6 +50,7 @@ def rdf(number: int, title: str = "Emma", **changes: Any) -> bytes:  # noqa: ANN
         "kind": "Text",
         "rights": "Public domain in the USA.",
         "downloads": 10,
+        "more": "",
         **changes,
     }
     parts = [
@@ -61,6 +62,7 @@ def rdf(number: int, title: str = "Emma", **changes: Any) -> bytes:  # noqa: ANN
         *(described("subject", heading, "LCSH") for heading in book["headings"]),
         *(described("subject", value, "LCC") for value in book["classes"]),
         described("type", book["kind"], "DCMIType"),
+        book["more"],
     ]
     return f'{HEADER}<pgterms:ebook rdf:about="ebooks/{number}">{"".join(parts)}</pgterms:ebook></rdf:RDF>'.encode()
 

@@ -22,6 +22,13 @@ if TYPE_CHECKING:
 MIRROR = "rsync://gutenberg.pglaf.org/gutenberg-epub/"
 CATALOG = "feeds/rdf-files.tar.bz2"
 PUBLIC_DOMAIN = "Public domain in the USA."
+# Section 1.E.1 of its licence asks for this text, word for word, next to every copy.
+NOTICE = (
+    "This eBook is for the use of anyone anywhere in the United States and most other parts of the world at no cost "
+    "and with almost no restrictions whatsoever. You may copy it, give it away or re-use it under the terms of the "
+    "Project Gutenberg License included with this eBook or online at www.gutenberg.org. If you are not located in the "
+    "United States, you will have to check the laws of the country where you are located before using this eBook."
+)
 
 MAX_BOOK_SIZE = "100m"
 MAX_CATALOG_SIZE = "1g"
@@ -66,12 +73,37 @@ LITERATURES = {
     "Russian": "ru",
     "Chinese": "zh",
 }
-LITERATURE = re.compile(
-    rf"({'|'.join(LITERATURES)}) (?:fiction|poetry|drama|literature|essays|letters|prose literature|wit and humor)\b"
-)
+KINDS = r"fiction|poetry|drama|stories|tales|plays|comedies|tragedies|novels|romances|sonnets|ballads|humor"
+LITERATURE = re.compile(rf"({'|'.join(LITERATURES)}) (?:{KINDS}|literature|essays|letters|prose literature|wit)\b")
+CREATIVE = re.compile(rf"\b(?:{KINDS})\b", re.IGNORECASE)
 ENGLISH_CLASSES = frozenset({"PR", "PS"})
-TRANSLATION = re.compile(r"translat|traduc|traduz|tradui|übersetz|vertaal|suomentanut", re.IGNORECASE)
+CHILDREN_CLASS = "PZ"
 
+# Headings of books about literature, which may be written in any language. "History -- Fiction" is a novel.
+ABOUT_LITERATURE = re.compile(
+    r"\b(?:history|criticism|biography|bibliography|interpretation|appreciation|study and teaching|anecdotes|handbooks"
+    r"|concordances|dictionaries|indexes|collections|influence|technique)\b(?!.*-- (?:fiction|poetry|drama)$)",
+    re.IGNORECASE,
+)
+# Old texts, which somebody may have modernised: as good as a translation.
+OLD_TEXT = re.compile(r"\((?:old|middle)\)|\b(?:old|middle) english\b|anglo-saxon|moderni[sz]", re.IGNORECASE)
+# Looked for in the whole record. A word too many only offers less.
+TRANSLATION = re.compile(
+    r"translat|(?:done|rendered|put|turned) into|englished|retold|adapted from"
+    r"|from the (?:original|\w+ of\b|arabic|chinese|danish|dutch|french|german|greek|hebrew|hungarian|icelandic|irish"
+    r"|italian|japanese|latin|norse|norwegian|persian|polish|portuguese|russian|sanskrit|spanish|swedish|welsh|yiddish)"
+    r"|tradu[citz]|tradot|traslad|übersetz|übertrag|deutsch von|vertaal|vertal|suomenta|suomennos|kääntä"
+    r"|fordít|översätt|öfversätt|oversat|oversett|przekład|tłumacz",
+    re.IGNORECASE,
+)
+
+# "With an introduction by", when no role names anybody.
+SOMEBODY_ELSE = re.compile(
+    r"\b(?:introduction|introductory \w+|preface|foreword|afterword|notes|annotated|edited|commentary|memoir)"
+    r"(?: \w+){0,3} by\b(?! the author)",
+    re.IGNORECASE,
+)
+UNNAMED = Person(identifier="", name="Unnamed", sort_name="Unnamed")
 ARTICLES = {
     "en": ("A", "An", "The"),
     "es": ("El", "La", "Los", "Las", "Un", "Una"),
@@ -97,7 +129,8 @@ def source() -> Source:
         defaults={
             "name": "Project Gutenberg",
             "homepage": "https://www.gutenberg.org/",
-            "terms_url": "https://www.gutenberg.org/policy/terms_of_use.html",
+            "terms_url": "https://www.gutenberg.org/policy/license.html",
+            "notice": NOTICE,
             "access_method": "Nightly offline catalog (RDF) and files from a mirror, by rsync",
         },
     )[0]
@@ -180,15 +213,20 @@ def read_catalog(path: Path) -> Iterator[CatalogItem]:
 
     Yields:
         One item per book.
+
+    Raises:
+        SourceError: The archive is cut short or broken.
     """
-    with tarfile.open(path, "r|bz2") as archive:
-        for member in archive:
-            file = archive.extractfile(member) if member.isfile() and member.name.endswith(".rdf") else None
-            if file is None:
-                continue
-            item = read_book(file.read())
-            if item is not None:
-                yield item
+    try:
+        with tarfile.open(path, "r|bz2") as archive:
+            for member in archive:
+                file = archive.extractfile(member) if member.isfile() and member.name.endswith(".rdf") else None
+                item = read_book(file.read()) if file is not None else None
+                if item is not None:
+                    yield item
+    except (tarfile.TarError, EOFError, ET.ParseError) as error:
+        msg = f"The catalog cannot be read: {error}"
+        raise SourceError(msg) from error
 
 
 def read_book(content: bytes) -> CatalogItem | None:
@@ -201,9 +239,12 @@ def read_book(content: bytes) -> CatalogItem | None:
         The book, or None when it is not a text in one language in the
         public domain of the United States.
     """
-    book = ET.fromstring(content).find(f"{GUTENBERG}ebook")  # noqa: S314 - expat limits entities and loads none
+    root = ET.fromstring(content)  # noqa: S314 - expat limits entities and loads none
+    book = root.find(f"{GUTENBERG}ebook")
     if book is None:
         return None
+    # Somebody with two roles is described in one and referred to in the other.
+    agents = {agent.get(f"{RDF}about", ""): agent for agent in root.iter(f"{GUTENBERG}agent")}
     languages = [node.findtext(VALUE, "") for node in book.findall(f"{TERMS}language")]
     title = ": ".join(line.strip() for line in book.findtext(f"{TERMS}title", "").splitlines() if line.strip())
     if (
@@ -217,7 +258,7 @@ def read_book(content: bytes) -> CatalogItem | None:
     [language] = languages
     title = title[:500]
     identifier = book.get(f"{RDF}about", "").rpartition("/")[2]
-    contributors = tuple(read_contributors(book))
+    contributors = tuple(read_contributors(book, agents))
     subjects = [
         (node.find(MEMBER_OF), node.findtext(f"{RDF}value", ""))
         for node in book.findall(f"{TERMS}subject/{RDF}Description")
@@ -226,16 +267,19 @@ def read_book(content: bytes) -> CatalogItem | None:
         value[:200] for kind, value in subjects if kind is not None and kind.get(f"{RDF}resource", "").endswith("LCSH")
     )
     classes = {value for _, value in subjects} - set(headings)
-    is_translated = any(person.role == ContributorRole.TRANSLATOR for person in contributors) or any(
-        TRANSLATION.search(text) for text in (title, *headings)
+    may_be_translated = (
+        any(entry.role == ContributorRole.TRANSLATOR for entry in contributors)
+        or any(map(OLD_TEXT.search, headings))
+        or TRANSLATION.search(" ".join(book.itertext())) is not None
     )
     record = Record(
         identifier=identifier,
         title=title,
         sort_title=sort_title(title, language)[:500],
         language=language,
-        original_language="" if is_translated else original_language(language, headings, classes),
-        authors=tuple(read_person(node) for node in book.findall(f"{TERMS}creator/{GUTENBERG}agent")),
+        original_language="" if may_be_translated else original_language(language, headings, classes),
+        may_be_translated=may_be_translated,
+        authors=tuple(read_person(node, agents) for node in book.findall(f"{TERMS}creator")),
         contributors=contributors,
         subjects=headings,
         url=f"https://www.gutenberg.org/ebooks/{identifier}",
@@ -252,46 +296,62 @@ def original_language(language: str, headings: Iterable[str], classes: set[str])
         classes: Its Library of Congress classes.
 
     Returns:
-        The same language when the book belongs to that literature, or an
+        The same language when the book is a piece of that literature, or an
         empty string: then nobody can tell whether it is a translation.
     """
+    if any(ABOUT_LITERATURE.search(heading) for heading in headings):
+        return ""
     literatures = {LITERATURES[found[1]] for heading in headings if (found := LITERATURE.match(heading))}
-    if not literatures and classes & ENGLISH_CLASSES:
+    literary = {value for value in classes if value.startswith("P")} - {CHILDREN_CLASS}
+    if not literatures and literary and literary <= ENGLISH_CLASSES and any(map(CREATIVE.search, headings)):
         literatures = {"en"}
     return language if literatures == {language} else ""
 
 
-def read_contributors(book: ET.Element) -> Iterator[Contribution]:
+def read_contributors(book: ET.Element, agents: dict[str, ET.Element]) -> Iterator[Contribution]:
     """Read everybody in a book who is not its author.
 
     Args:
         book: The element of the book.
+        agents: The people described in its file, by reference.
 
     Yields:
-        Each person once per role.
+        Each person once per role, and somebody unnamed when only the texts of
+        the record speak of them.
     """
-    seen = set()
+    found: dict[tuple[str, ContributorRole], Person] = {}
     for node in book:
-        agent = node.find(f"{GUTENBERG}agent")
-        if agent is None or not node.tag.startswith(RELATOR):
+        if not node.tag.startswith(RELATOR):
             continue
-        person = read_person(agent)
+        person = read_person(node, agents)
         role = ROLES.get(node.tag.removeprefix(RELATOR), ContributorRole.OTHER)
-        if (person.name, role) not in seen:
-            seen.add((person.name, role))
-            yield Contribution(person, role)
+        other = found.get((person.name, role))
+        # Two people with one name: the one whose rights last longer counts.
+        if other is None or (other.death_year and (person.death_year is None or person.death_year > other.death_year)):
+            found[person.name, role] = person
+    if not found and SOMEBODY_ELSE.search(" ".join(book.itertext())):
+        found[UNNAMED.name, ContributorRole.OTHER] = UNNAMED
+    for (_, role), person in found.items():
+        yield Contribution(person, role)
 
 
-def read_person(agent: ET.Element) -> Person:
-    """Read a person.
+def read_person(node: ET.Element, agents: dict[str, ET.Element]) -> Person:
+    """Read the person in a role, described there or somewhere else.
 
     Args:
-        agent: The element of the person.
+        node: The element of the role.
+        agents: The people described in the file, by reference.
 
     Returns:
         The person. Years that contradict each other are left out, which
-        makes the rights unknown.
+        makes the rights unknown, as it does not finding the description.
     """
+    reference = node.get(f"{RDF}resource", "")
+    agent = node.find(f"{GUTENBERG}agent")
+    if agent is None:
+        agent = agents.get(reference)
+    if agent is None:
+        return UNNAMED
     sort_name = " ".join(agent.findtext(f"{GUTENBERG}name", "").split())[:300]
     birth, death = read_year(agent, "birthdate"), read_year(agent, "deathdate")
     if birth is not None and death is not None and death < birth:
