@@ -103,6 +103,8 @@ SOMEBODY_ELSE = re.compile(
     r"(?: \w+){0,3} by\b(?! the author)",
     re.IGNORECASE,
 )
+# Some titles keep the codes of a library record: "Allworth Abbey : $b or, Eudora".
+MARC_CODE = re.compile(r"\s*([:;,.]*)\s*\$[a-z]\b:?\s*")
 UNNAMED = Person(identifier="", name="Unnamed", sort_name="Unnamed")
 ARTICLES = {
     "en": ("A", "An", "The"),
@@ -247,6 +249,7 @@ def read_book(content: bytes) -> CatalogItem | None:
     agents = {agent.get(f"{RDF}about", ""): agent for agent in root.iter(f"{GUTENBERG}agent")}
     languages = [node.findtext(VALUE, "") for node in book.findall(f"{TERMS}language")]
     title = ": ".join(line.strip() for line in book.findtext(f"{TERMS}title", "").splitlines() if line.strip())
+    title = MARC_CODE.sub(r"\1 ", title).strip()
     if (
         book.findtext(f"{TERMS}type/{VALUE}") != "Text"
         or book.findtext(f"{TERMS}rights") != PUBLIC_DOMAIN
