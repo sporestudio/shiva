@@ -1,0 +1,5 @@
+.next/
+coverage/
+pnpm-lock.yaml
+src/lib/api/openapi.json
+AGENTS.md

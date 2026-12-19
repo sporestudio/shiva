@@ -1,0 +1,60 @@
+---
+paths:
+  - "backend/ingest/**"
+  - "backend/catalog/**"
+  - "backend/tests/ingest/**"
+  - "backend/tests/catalog/**"
+  - "docs/sources/**"
+---
+
+# Sources and rights rules
+
+These rules carry the legal constraints of the project (brief, section 3). Getting them wrong exposes the author to
+criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose the option that offers **less**, and ask.
+
+## Sources
+
+- **Legal catalogs only.** Allowed sources are the ones listed in [`docs/sources/`](../../docs/sources/README.md),
+  each with its terms of use. Never add, scrape, proxy, link to, or test against shadow libraries (Anna's Archive,
+  Z-Library, LibGen, Sci-Hub and similar), not even as an intermediary. The Bash guard denies network calls to them.
+- A new source needs a page in `docs/sources/` first: access method, rate limits, required User-Agent, license of the
+  metadata and of the files, and what may be linked or mirrored. No connector without that page.
+- **Build our own index.** Ingest runs as a nightly Celery task from each source's bulk catalog or dump. Searches hit
+  our PostgreSQL index, never the sources in real time.
+- One connector per source in `backend/ingest/<source>.py`. A connector turns the source's records into our catalog
+  types; it does not decide rights.
+
+## Source-specific terms
+
+- **Project Gutenberg:** use the offline catalog (RDF/CSV), never its website (robots are blocked). Don't hotlink its
+  files: link to the book page or serve our own copy from a mirror. No ad-supported pages that make Gutenberg pay for
+  bandwidth. The `copyright` field means US status only.
+- **Open Library:** at most 1 request/s, or 3/s with a User-Agent that names the app and a contact. No HTML scraping,
+  no spreading requests across IPs. It is not a backend for a high-traffic service: use the monthly dumps for bulk
+  data. `ebook_access` is `public`, `borrowable`, `printdisabled` or `no_ebook`.
+- **Internet Archive:** mixes free and protected works; every item needs its own rights check.
+- Every HTTP client identifies itself with a User-Agent that names the app and a contact address read from the
+  settings, never a hard-coded personal address.
+
+## Rights
+
+- Rights are computed **per edition and per country** and stored as `RightsStatus` (`free` / `copyrighted` /
+  `unknown`), with the reason and the date of the calculation.
+- **Only `free` is downloadable.** `unknown` is treated exactly like `copyrighted`. Never fall back to "probably
+  free".
+- The rules live in one pure module (`catalog/rights.py` or a `catalog/rights/` package): no I/O, no ORM queries, no
+  `today()` calls inside. The date and the country are inputs, so results are reproducible and testable.
+- Contributors have rights of their own. An edition is free only when the author **and** every translator and
+  illustrator of that edition are free in that country. A missing death year makes the result `unknown`.
+- Country terms (start with Spain):
+  - authors who died before 7 December 1987: 80 years after death, counted from 1 January of the following year;
+  - authors who died on or after that date: 70 years;
+  - Spain is the first table; each new country is a table with its own tests.
+- Every status carries a human-readable reason; it feeds the "Why it is free" section of the book page.
+- Test the rules table-driven, including the edges: the 1 January rollover, a translator still in copyright, a
+  missing death year, a country without a table.
+
+## Takedowns
+
+- A takedown request must be able to hide a work, an edition or a file immediately, for every country, without a
+  deploy. Hidden items never reach search results or downloads.

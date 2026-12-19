@@ -1,0 +1,56 @@
+# Entry point for every common task. Run `make help` for the list.
+# `env -u VIRTUAL_ENV` stops Poetry from installing into an activated pyenv
+# interpreter instead of backend/.venv (see .claude/rules/python.md).
+POETRY  := env -u VIRTUAL_ENV poetry -C backend
+VENV    := backend/.venv/bin
+PNPM    := pnpm -C web
+MANAGE  := cd backend && .venv/bin/python manage.py
+
+.PHONY: help setup services services-stop backend web worker migrations migrate api-types lint typecheck test check
+
+help: ## Show this help
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
+
+setup: ## Create .env, install backend and web dependencies, install the Git hooks
+	@test -f .env || cp .env.example .env
+	$(POETRY) install
+	$(PNPM) install
+	$(VENV)/pre-commit install
+
+services: ## Start PostgreSQL and Redis and wait until they are healthy
+	docker compose up -d --wait
+
+services-stop: ## Stop PostgreSQL and Redis (data is kept)
+	docker compose stop
+
+backend: ## Run the Django development server on :8000
+	$(MANAGE) runserver
+
+web: ## Run the Next.js development server on :3000
+	$(PNPM) dev
+
+worker: ## Run a Celery worker with the beat scheduler
+	cd backend && .venv/bin/celery -A config worker --beat --loglevel=info
+
+migrations: ## Create migrations for model changes
+	$(MANAGE) makemigrations
+
+migrate: ## Apply migrations
+	$(MANAGE) migrate
+
+api-types: ## Export the OpenAPI schema and regenerate the web's API types
+	$(MANAGE) export_openapi_schema --api config.api.api --indent 2 --output ../web/src/lib/api/openapi.json
+	$(PNPM) api:types
+
+lint: ## Run every pre-commit hook on every file
+	$(VENV)/pre-commit run --all-files
+
+typecheck: ## Type-check the backend (mypy) and the web (tsc)
+	cd backend && .venv/bin/mypy .
+	$(PNPM) typecheck
+
+test: ## Run backend tests (with coverage) and web tests; needs `make services`
+	cd backend && .venv/bin/pytest -W error
+	$(PNPM) test
+
+check: lint typecheck test ## Everything CI would run
