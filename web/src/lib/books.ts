@@ -44,3 +44,27 @@ export function authorAndYear(book: Pick<BookSummary, "authors" | "first_publish
     .filter(Boolean)
     .join(", ");
 }
+
+const CREDITS = {
+  translator: "Translated by",
+  illustrator: "Illustrated by",
+  contributor: "With texts by",
+} as const;
+
+/** "Jane Austen, 1813. In English", with the title of a translation and the people behind it. */
+export function editionByline(book: Book, edition: Edition): string {
+  const title = edition.title === book.title ? "" : `, as “${edition.title}”`;
+  const credits = edition.contributors.map(({ name, role }) => `${CREDITS[role]} ${name}`);
+  return [authorAndYear(book), `In ${languageName(edition.language)}${title}`, ...credits]
+    .filter(Boolean)
+    .join(". ");
+}
+
+/** The edition the reader asked for; if none, the first one they can download. */
+export function chooseEdition(book: Book, editionId?: string): Edition | undefined {
+  return (
+    book.editions.find((edition) => edition.id.toString() === editionId) ??
+    book.editions.find((edition) => edition.files.length > 0) ??
+    book.editions[0]
+  );
+}

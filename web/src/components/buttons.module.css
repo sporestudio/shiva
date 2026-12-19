@@ -49,8 +49,11 @@
   text-decoration: underline;
 }
 
-/* One option of a group: filters and tabs. */
+/* One option of a group: filters, tabs, and links that choose an option. */
 .toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--touch-target);
   padding: 0 15px;
   border: 1px solid var(--border-strong);
@@ -58,13 +61,15 @@
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
+  text-decoration: none;
 }
 
 .toggle:hover {
   background: var(--selected);
 }
 
-.toggle[aria-pressed="true"] {
+.toggle[aria-pressed="true"],
+.toggle[aria-current="true"] {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--paper);

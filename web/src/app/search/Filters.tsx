@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 
 import buttons from "@/components/buttons.module.css";
 import fields from "@/components/fields.module.css";
 import { FORMATS, languageName } from "@/lib/books";
+import { rememberSearch } from "@/lib/lastSearch";
 import type { Availability, Search } from "@/lib/search";
 import { hasFilters, searchHref } from "@/lib/search";
 
@@ -27,6 +28,11 @@ interface Props {
 export function Filters({ search, languages }: Props) {
   const router = useRouter();
   const id = useId();
+  const href = searchHref(search);
+
+  useEffect(() => {
+    rememberSearch(href);
+  }, [href]);
 
   function apply(changes: Partial<Search>) {
     router.push(searchHref({ ...search, ...changes, page: 1 }), { scroll: false });

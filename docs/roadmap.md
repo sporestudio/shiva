@@ -41,7 +41,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 
 - Keep the Spanish name or switch to "Shiva's Plant".
 - Launch countries and their copyright terms.
-- Providers for "Find a library" and "Find a bookshop" (affiliate links as possible income).
+- Providers for "Find a library" and "Find a bookshop" (affiliate links as possible income). Until they are chosen,
+  `web/src/lib/providers.ts` links to the WorldCat search and to Todos tus libros (Spain only), without affiliation.
 - Funding model: advertising conflicts with Project Gutenberg's terms.
 - Storage and traffic cost of our own copies of free books.
 - Legal review before launch.
