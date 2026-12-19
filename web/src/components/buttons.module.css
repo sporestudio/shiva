@@ -1,0 +1,71 @@
+/* Shared by buttons and by links that look like one. */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--paper);
+}
+
+.primary:hover {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.secondary:hover {
+  background: var(--selected);
+}
+
+.secondary[aria-pressed="true"] {
+  background: var(--notice);
+}
+
+/* An action that reads as a link. */
+.text {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  text-decoration: underline;
+}
+
+/* One option of a group: filters and tabs. */
+.toggle {
+  min-height: var(--touch-target);
+  padding: 0 15px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.toggle:hover {
+  background: var(--selected);
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--paper);
+}

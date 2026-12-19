@@ -41,6 +41,17 @@
   --cover-7: #4a4a4a;
   --cover-text: #e6e6e6;
 
+  /* Effects: shadows, and the darker spine on the left of a cover */
+  --shadow-card: 0 24px 60px rgb(0 0 0 / 50%);
+  --shadow-seal: 0 8px 22px rgb(0 0 0 / 40%);
+  --shadow-cover: 0 18px 36px rgb(0 0 0 / 28%);
+  --cover-spine: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 30%) 0 5%,
+    rgb(255 255 255 / 7%) 5% 7%,
+    transparent 7%
+  );
+
   /* Typography: the families come from next/font in layout.tsx */
   --font-display: var(--font-im-fell), "Times New Roman", serif;
   --font-body: var(--font-caslon), Georgia, serif;
@@ -92,9 +103,47 @@ a {
   color: var(--primary);
 }
 
+a:hover {
+  color: var(--ink);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+button,
+input,
+select,
+textarea {
+  border-radius: 0;
+  color: inherit;
+  font-family: inherit;
+}
+
+::placeholder {
+  color: var(--placeholder);
+  font-style: italic;
+  opacity: 1;
+}
+
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
+}
+
+/* For text that only screen readers need. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,14 @@
+.card {
+  padding: 40px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.title {
+  margin: 16px 0 8px;
+  font-size: 34px;
+}
+
+.card p {
+  margin: 0 0 20px;
+}
