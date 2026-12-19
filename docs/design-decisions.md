@@ -181,3 +181,32 @@ address of the visitor stays in the cache for an hour to count the reports, and 
 Cyrillic, which the titles of a worldwide catalog need. One variable font replaces five files.
 
 **Given up:** the worn look of an old print that IM Fell gave to the headings.
+
+## 17. The ingest: connectors that read, one loader that writes
+
+**Decision:** a connector only turns a source into `Record` objects and fetches files; `ingest.loader` is the only code
+that writes them, and `catalog.rights` the only one that decides rights. The loader keeps what the source said the last
+time (`Edition.source_record`, `AuthorIdentity`) and applies only what the source has changed since. A book missing from
+the catalog of its source is hidden. Files are copied a few per night, the most read first, and only when the edition
+is free in some country.
+
+**Why:** another source, whatever its protocol, adds a connector and nothing else. Comparing with the previous record
+makes a second run cheap, and keeps the corrections of the admin site: without it, a year of death corrected today would
+free the book again tomorrow. A book is withdrawn, at times, because of its rights, so leaving it up is not an option.
+
+**Given up:** the original language is inferred only when the subjects settle it, so many free books stay `unknown`
+(*Don Quijote* among them). Wikidata could settle most of them. Editions are joined into one work only by the same title
+and authors: a translation with its own title is a work apart. Files corrected later by the source are not copied again.
+
+## 18. Everything will run in containers
+
+**Decision:** the site is built to run in containers, declared with Terraform, and able to move to Kubernetes
+([issue 30](https://github.com/sporestudio/shiva/issues/30)). From now on, code must not depend on a single process or on
+a local disk: configuration comes from the environment, files go through Django's storage API, temporary files are
+deleted, locks live in PostgreSQL (`ingest.services.only_one`) and limits in Redis.
+
+**Why:** these habits cost little now and a rewrite later. The ingest already follows them: two workers cannot run it at
+the same time, and one that dies leaves nothing to clean up.
+
+**Given up:** nothing yet. The images do not exist, and development still runs on the host. The image of the worker will
+need `rsync`.

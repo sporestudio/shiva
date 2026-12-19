@@ -2,9 +2,10 @@
 
 ## Status
 
-The site works from end to end with a small sample catalog (`make seed`): search, book pages with downloads computed
-per country, accounts, the personal library and the reports of problems. There is no real catalog data yet: the next
-step is the Project Gutenberg connector (step 3).
+The site works from end to end with the real catalog of Project Gutenberg (`make ingest`): search, book pages with
+downloads computed per country, accounts, the personal library and the reports of problems. There is no release until
+everything works. The next steps are more sources and the containers
+([issue 30](https://github.com/sporestudio/shiva/issues/30)).
 
 ## First version (`v0.1.0`)
 
@@ -13,7 +14,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 1. [x] Repository structure, `docker-compose.yml` (PostgreSQL, Redis).
 2. [x] Data model (brief, section 5): Author, Work, Edition, Contributor, File, Source, RightsStatus,
    TakedownRequest, and migrations. LibraryEntry comes with the personal library (step 7).
-3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
+3. [x] Project Gutenberg connector from the offline catalog, with a nightly task
+   ([design decision 17](design-decisions.md#17-the-ingest-connectors-that-read-one-loader-that-writes)).
 4. [x] Rights calculation per country, starting with Spain.
 5. [x] Search endpoint with trigrams and filters ([design decision 12](design-decisions.md#12-search-with-trigrams-over-one-normalised-column)).
 6. [x] Web: header and the Home, Results and Book screens, with the form to report a problem
@@ -24,6 +26,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 
 ## Known gaps
 
+- Many free books stay `unknown` because nothing states their original language. Wikidata (CC0) is the candidate to fill
+  it in; it needs its page in `docs/sources/` first.
 - No `LICENSE` file: the licence of the code is not decided.
 - File storage (django-storages with R2) is planned, not built ([design decision 10](design-decisions.md#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)).
 - `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
@@ -47,6 +51,7 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
     of death.
   - When is a licence typed by the person who uploaded a file (Internet Archive) enough to call an edition free?
+  - Can we serve the covers inside the files of Project Gutenberg, when the record does not name the artist?
   - How long are the reports of readers kept, with their optional email address?
 - More questions for a lawyer, found in the review of the accounts and the reports:
   - Does the site need a legal notice with the identity of its owner and a contact address (LSSI, art. 10)? Today the

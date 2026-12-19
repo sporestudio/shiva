@@ -21,14 +21,15 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
   metadata and of the files, and what may be linked or mirrored. No connector without that page.
 - **Build our own index.** Ingest runs as a nightly Celery task from each source's bulk catalog or dump. Searches hit
   our PostgreSQL index, never the sources in real time.
-- One connector per source in `backend/ingest/<source>.py`. A connector turns the source's records into our catalog
-  types; it does not decide rights.
+- One connector per source in `backend/ingest/<source>.py`. A connector returns the types of `ingest/records.py`; only
+  `ingest/loader.py` writes them, and only `catalog/rights.py` decides rights. The loader applies what the source
+  changed, never what an admin corrected, and hides what the source withdraws.
 
 ## Source-specific terms
 
-- **Project Gutenberg:** use the offline catalog (RDF/CSV), never its website (robots are blocked). Don't hotlink its
-  files: link to the book page or serve our own copy from a mirror. No ad-supported pages that make Gutenberg pay for
-  bandwidth. The `copyright` field means US status only.
+- **Project Gutenberg:** use the offline catalog (RDF) and the files of its mirror, by rsync, never its website
+  (robots are blocked). Don't hotlink its files: link to the book page or serve our own copy from a mirror. No
+  ad-supported pages that make Gutenberg pay for bandwidth. The `copyright` field means US status only.
 - **Open Library:** at most 1 request/s, or 3/s with a User-Agent that names the app and a contact. No HTML scraping,
   no spreading requests across IPs. It is not a backend for a high-traffic service: use the monthly dumps for bulk
   data. `ebook_access` is `public`, `borrowable`, `printdisabled` or `no_ebook`.
