@@ -162,3 +162,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Never served by URL: downloads go through the API, which checks the rights
 # for the visitor's country on every request.
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Visitor's country --------------------------------------------------------
+
+# Rights depend on the country. The proxy in front of the site states it in
+# this header and must overwrite any value the visitor sends; a request
+# without a valid one can download nothing.
+COUNTRY_HEADER = env_str("COUNTRY_HEADER", "")
+# Used only when no header is configured. Outside development it stays empty,
+# so a missing configuration never offers a download.
+DEFAULT_COUNTRY = env_str("DEFAULT_COUNTRY", "ES" if DEBUG else "")

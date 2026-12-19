@@ -13,6 +13,13 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture(autouse=True)
+def everybody_in_spain(settings: Settings) -> None:
+    """Fix the country, whatever the local .env says."""
+    settings.COUNTRY_HEADER = ""
+    settings.DEFAULT_COUNTRY = "ES"
+
+
+@pytest.fixture(autouse=True)
 def media_root(settings: Settings, tmp_path: Path) -> None:
     """Keep the files that tests create out of the development media folder."""
     settings.MEDIA_ROOT = tmp_path
