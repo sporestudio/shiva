@@ -467,6 +467,19 @@ def test_a_hidden_edition_hides_its_next_copies(mirror: Mirror) -> None:
     assert [edition.source_identifier for edition in Edition.objects.filter(hidden_at=None)] == ["3"]
 
 
+def test_a_hidden_edition_is_found_among_works_with_the_same_title(mirror: Mirror) -> None:
+    """Two works can end up with one title, and the takedown may be in the second."""
+    mirror.records[2] = rdf(2, "Emma, Again")
+    run()
+    Work.objects.update(title="Emma")
+    Edition.objects.filter(source_identifier="2").update(hidden_at=timezone.now())
+
+    mirror.records[3] = rdf(3)
+    run()
+
+    assert Edition.objects.get(source_identifier="3").hidden_at is not None
+
+
 def test_the_rights_are_computed_again_every_year(mirror: Mirror) -> None:
     """An author who died in 1946 is free in Spain from 2027."""
     mirror.records = {1: rdf(1, authors=[("1", "Somebody", 1880, 1946)])}
