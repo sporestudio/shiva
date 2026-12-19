@@ -30,6 +30,19 @@ describe("BookDetails", () => {
     );
   });
 
+  it("shows the notice that the licence of the source asks for", () => {
+    const { source } = bookEdition();
+    const edition = bookEdition({ source: { ...source, notice: "For the use of anyone." } });
+    render(
+      <BookDetails book={bookDetails({ editions: [edition] })} edition={edition} reader={null} />,
+    );
+
+    expect(screen.getByText(/For the use of anyone\./)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Read the terms of Project Gutenberg" }),
+    ).toHaveAttribute("href", source.terms_url);
+  });
+
   it.each([
     ["copyrighted", /This book is still in copyright/],
     ["unknown", /We have not confirmed that this book is free/],

@@ -88,10 +88,15 @@ class ContributorOut(Schema):
 
 
 class SourceOut(Schema):
-    """Where an edition comes from, with its page there."""
+    """Where an edition comes from, with its page there and its terms.
+
+    ``notice`` is the text that its licence asks to show with every copy.
+    """
 
     name: str
     url: str
+    notice: str
+    terms_url: str
 
 
 class EditionOut(Schema):
@@ -208,7 +213,12 @@ def edition_out(edition: Any) -> dict[str, Any]:  # noqa: ANN401 - carries the a
         "language": edition.language,
         "year": edition.year,
         "contributors": [{"name": person.name, "role": person.role} for person in edition.contributors.all()],
-        "source": {"name": edition.source.name, "url": edition.source_url or edition.source.homepage},
+        "source": {
+            "name": edition.source.name,
+            "url": edition.source_url or edition.source.homepage,
+            "notice": edition.source.notice,
+            "terms_url": edition.source.terms_url,
+        },
         "licence": edition.get_licence_display() if edition.licence else "",
         "licence_url": edition.licence_url,
         "rights": status.status if status else Rights.UNKNOWN,

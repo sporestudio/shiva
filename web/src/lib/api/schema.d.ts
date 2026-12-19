@@ -454,13 +454,19 @@ export interface components {
     };
     /**
      * SourceOut
-     * @description Where an edition comes from, with its page there.
+     * @description Where an edition comes from, with its page there and its terms.
+     *
+     *     ``notice`` is the text that its licence asks to show with every copy.
      */
     SourceOut: {
       /** Name */
       name: string;
       /** Url */
       url: string;
+      /** Notice */
+      notice: string;
+      /** Terms Url */
+      terms_url: string;
     };
     /**
      * Reason

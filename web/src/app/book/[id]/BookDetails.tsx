@@ -77,6 +77,12 @@ export function BookDetails({ book, edition, reader }: Props) {
               sourceName={edition.source.name}
               reader={reader}
             />
+            {edition.source.notice && (
+              <p className={styles.notice}>
+                {edition.source.notice}{" "}
+                <a href={edition.source.terms_url}>Read the terms of {edition.source.name}</a>.
+              </p>
+            )}
             <div className={styles.notes}>
               <section>
                 <h2 className={styles.noteTitle}>Why it is free</h2>
