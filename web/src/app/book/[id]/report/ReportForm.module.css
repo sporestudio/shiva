@@ -10,6 +10,10 @@
   border: 0;
 }
 
+.reasons legend {
+  padding: 0;
+}
+
 .reason {
   display: flex;
   align-items: center;

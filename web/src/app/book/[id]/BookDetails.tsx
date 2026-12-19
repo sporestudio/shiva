@@ -111,7 +111,9 @@ export function BookDetails({ book, edition, reader }: Props) {
             </p>
             <WaysToGetIt book={book} reader={reader} />
             <RelatedBooks book={book} />
-            <ReportLink bookId={book.id} />
+            <p className={styles.report}>
+              <ReportLink bookId={book.id} />
+            </p>
           </>
         )}
       </div>
