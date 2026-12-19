@@ -1,7 +1,9 @@
 # Entry point for every common task. Run `make help` for the list.
 # `env -u VIRTUAL_ENV` stops Poetry from installing into an activated pyenv
-# interpreter instead of backend/.venv (see .claude/rules/python.md).
-POETRY  := env -u VIRTUAL_ENV poetry -C backend
+# interpreter instead of backend/.venv (see .claude/rules/python.md). With
+# `-C backend` the scripts in .venv/bin would get a relative interpreter path
+# that only works from backend/, so Poetry gets `--project` instead.
+POETRY  := env -u VIRTUAL_ENV poetry --project backend
 VENV    := backend/.venv/bin
 PNPM    := pnpm -C web
 MANAGE  := cd backend && .venv/bin/python manage.py

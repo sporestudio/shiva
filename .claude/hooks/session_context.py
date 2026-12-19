@@ -123,7 +123,7 @@ def setup_warnings(root: Path) -> list[str]:
     if venv and Path(venv).resolve() != root / "backend" / ".venv":
         warnings.append(
             f"Warning: VIRTUAL_ENV={venv} is not backend/.venv. Run Poetry as "
-            "`env -u VIRTUAL_ENV poetry -C backend ...`, or tools as backend/.venv/bin/<tool>."
+            "`env -u VIRTUAL_ENV poetry --project backend ...`, or tools as backend/.venv/bin/<tool>."
         )
     if not (root / ".env").is_file():
         warnings.append("Warning: .env is missing. Run `make setup` (it copies .env.example).")

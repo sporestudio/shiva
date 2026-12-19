@@ -66,7 +66,7 @@ MERGE_ONLY = "Pull requests are merged with merge commits only (gh pr merge --me
 USE_PNPM = "The web app uses pnpm (pnpm-lock.yaml). Use pnpm or pnpm dlx, not npm, npx or yarn."
 FOREIGN_VENV = (
     "VIRTUAL_ENV points at another interpreter, so Poetry would install there instead of backend/.venv. "
-    "Run `env -u VIRTUAL_ENV poetry -C backend ...` or a make target."
+    "Run `env -u VIRTUAL_ENV poetry --project backend ...` or a make target."
 )
 
 

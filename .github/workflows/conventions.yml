@@ -1,0 +1,52 @@
+---
+# Checks what a local hook cannot guarantee: the PR title, which goes into
+# the merge commit, and every commit message of the PR. The types are the
+# ones of the commit-msg hook in .pre-commit-config.yaml.
+name: Conventions
+
+"on":
+  pull_request:
+    branches: [dev, main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conventions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  messages:
+    name: PR title and commit messages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # the PR's commits, not only the merge ref
+
+      # The title is user input: it reaches the script through the
+      # environment, never through an expression (script injection).
+      - name: Check the PR title and every commit message
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pipx install pre-commit
+          status=0
+          check() {
+            printf '%s\n' "$1" > "$RUNNER_TEMP/message.txt"
+            if ! pre-commit run conventional-pre-commit --hook-stage commit-msg \
+                --commit-msg-filename "$RUNNER_TEMP/message.txt" > /dev/null; then
+              echo "::error::Not a Conventional Commit: $(head -1 "$RUNNER_TEMP/message.txt")"
+              status=1
+            fi
+          }
+          check "$PR_TITLE"
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            check "$(git log -1 --format=%B "$sha")"
+          done
+          exit "$status"

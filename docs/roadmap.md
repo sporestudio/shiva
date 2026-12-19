@@ -8,7 +8,7 @@ Claude Code setup. No catalog data yet.
 
 ## First version (`v0.1.0`)
 
-Steps from the brief (section 9), in order:
+Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one story per step. Steps from the brief (section 9), in order:
 
 1. [x] Repository structure, `docker-compose.yml` (PostgreSQL, Redis).
 2. [ ] Data model (brief, section 5): Author, Work, Edition, File, Source, RightsStatus, LibraryEntry,
@@ -22,8 +22,6 @@ Steps from the brief (section 9), in order:
 
 ## Known gaps
 
-- No GitHub remote, issues or CI yet. When the repository is published: create `dev` as the default branch, an epic
-  for `v0.1.0` with the steps above as stories, and a CI workflow that runs `make check`.
 - No `LICENSE` file: the licence of the code is not decided.
 - File storage (django-storages with R2) is planned, not built ([design decision 10](design-decisions.md#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)).
 - `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
