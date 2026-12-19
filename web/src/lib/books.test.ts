@@ -1,4 +1,11 @@
-import { authorAndYear, chooseEdition, editionByline, joinNames, languageName } from "./books";
+import {
+  authorAndYear,
+  chooseEdition,
+  editionByline,
+  editionLabel,
+  joinNames,
+  languageName,
+} from "./books";
 import { bookDetails, bookEdition } from "./testing";
 
 describe("authorAndYear", () => {
@@ -40,6 +47,22 @@ describe("editionByline", () => {
     expect(editionByline(bookDetails(), edition)).toBe(
       "Jane Austen, 1813. In French, as “Orgueil et Préjugés”. Translated by Valentine Leconte",
     );
+  });
+});
+
+describe("editionLabel", () => {
+  it("numbers only the editions that would read the same", () => {
+    const editions = [
+      bookEdition({ id: 1, year: null }),
+      bookEdition({ id: 2, year: 1822 }),
+      bookEdition({ id: 3, year: null }),
+    ];
+
+    expect(editions.map((edition) => editionLabel(edition, editions))).toEqual([
+      "English, edition 1",
+      "English, 1822",
+      "English, edition 2",
+    ]);
   });
 });
 

@@ -60,6 +60,16 @@ export function editionByline(book: Book, edition: Edition): string {
     .join(". ");
 }
 
+/** "English, 1813", with a number when others in the list would read the same. */
+export function editionLabel(edition: Edition, editions: readonly Edition[]): string {
+  const label = ({ language, year }: Edition) =>
+    [languageName(language), year].filter(Boolean).join(", ");
+  const same = editions.filter((other) => label(other) === label(edition));
+  return same.length > 1
+    ? `${label(edition)}, edition ${same.indexOf(edition) + 1}`
+    : label(edition);
+}
+
 /**
  * The edition to show: the one the reader asked for. If none, one they can
  * download, in their language when there is one.
