@@ -28,6 +28,191 @@
           "meta"
         ]
       }
+    },
+    "/api/books": {
+      "get": {
+        "operationId": "catalog_api_search_books",
+        "summary": "Search the catalog",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "availability",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "free",
+                    "copyrighted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Availability"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FileFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z]{2,3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Search by title or author, as seen from the visitor's country.\n\nReturns:\n    One page of books, with the totals of the whole search.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/books/featured": {
+      "get": {
+        "operationId": "catalog_api_featured_books",
+        "summary": "Books for the home page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookSummary"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "List the books chosen for the home page that are free for the visitor.\n\nReturns:\n    A few free books; none where nothing is free.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/books/{book_id}": {
+      "get": {
+        "operationId": "catalog_api_get_book",
+        "summary": "One book",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "schema": {
+              "title": "Book Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return a book with its editions, its rights and its files.\n\nReturns:\n    The book, with other free books by the same authors.",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/files/{file_id}/download": {
+      "get": {
+        "operationId": "catalog_api_download_file",
+        "summary": "Download a file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "schema": {
+              "title": "File Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Send a file, after checking the rights in the visitor's country.\n\nA file that is not free there, or that a takedown hides, does not exist\nfor the visitor: the answer is the same 404.\n\nReturns:\n    The file as an attachment, never stored by shared caches.",
+        "tags": [
+          "catalog"
+        ]
+      }
     }
   },
   "components": {
@@ -44,6 +229,429 @@
           "status"
         ],
         "title": "HealthOut",
+        "type": "object"
+      },
+      "FileFormat": {
+        "description": "Formats a book can be downloaded in.",
+        "enum": [
+          "epub",
+          "pdf",
+          "mobi",
+          "azw3"
+        ],
+        "title": "FileFormat",
+        "type": "string"
+      },
+      "SearchIn": {
+        "description": "Filters of a search, as they appear in the address of the page.",
+        "properties": {
+          "q": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "free",
+                  "copyrighted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z]{2,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "page": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        "title": "SearchIn",
+        "type": "object"
+      },
+      "BookSummary": {
+        "description": "A book in a list. Only ``free`` books can be downloaded.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "first_published": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Published"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Rights"
+          },
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/FileFormat"
+            },
+            "title": "Formats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "authors",
+          "first_published",
+          "languages",
+          "availability",
+          "formats"
+        ],
+        "title": "BookSummary",
+        "type": "object"
+      },
+      "Rights": {
+        "description": "Rights of an edition in one country. Only ``FREE`` is downloadable.",
+        "enum": [
+          "free",
+          "copyrighted",
+          "unknown"
+        ],
+        "title": "Rights",
+        "type": "string"
+      },
+      "SearchOut": {
+        "description": "A page of results, with the totals of the whole search.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "free_total": {
+            "title": "Free Total",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "free_total",
+          "page",
+          "pages",
+          "languages"
+        ],
+        "title": "SearchOut",
+        "type": "object"
+      },
+      "BookOut": {
+        "description": "Everything the page of a book shows.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "first_published": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Published"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Rights"
+          },
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/FileFormat"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "synopsis": {
+            "title": "Synopsis",
+            "type": "string"
+          },
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/EditionOut"
+            },
+            "title": "Editions",
+            "type": "array"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/BookSummary"
+            },
+            "title": "Related",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "authors",
+          "first_published",
+          "languages",
+          "availability",
+          "formats",
+          "synopsis",
+          "editions",
+          "related"
+        ],
+        "title": "BookOut",
+        "type": "object"
+      },
+      "ContributorOut": {
+        "description": "A translator or illustrator.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ContributorRole"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ],
+        "title": "ContributorOut",
+        "type": "object"
+      },
+      "ContributorRole": {
+        "description": "Contributions to an edition that carry rights of their own.\n\n``OTHER`` covers introductions, notes and any other text of the edition.",
+        "enum": [
+          "translator",
+          "illustrator",
+          "contributor"
+        ],
+        "title": "ContributorRole",
+        "type": "string"
+      },
+      "EditionOut": {
+        "description": "An edition, with its rights in the visitor's country.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "contributors": {
+            "items": {
+              "$ref": "#/components/schemas/ContributorOut"
+            },
+            "title": "Contributors",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          },
+          "licence": {
+            "title": "Licence",
+            "type": "string"
+          },
+          "licence_url": {
+            "title": "Licence Url",
+            "type": "string"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/Rights"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "language",
+          "year",
+          "contributors",
+          "source",
+          "licence",
+          "licence_url",
+          "rights",
+          "reason",
+          "files"
+        ],
+        "title": "EditionOut",
+        "type": "object"
+      },
+      "FileOut": {
+        "description": "A file that can be downloaded from the visitor's country.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "converted_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "size",
+          "converted_from",
+          "download_url"
+        ],
+        "title": "FileOut",
+        "type": "object"
+      },
+      "SourceOut": {
+        "description": "Where an edition comes from, with its page there.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "SourceOut",
         "type": "object"
       }
     }

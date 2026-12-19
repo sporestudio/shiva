@@ -53,18 +53,18 @@ def translator(death_year: int | None, published_year: int | None = None) -> Rig
 )
 def test_rights_in_spain(holders: list[RightsHolder], on: date, expected: Rights) -> None:
     """The terms of Spain, for every person with rights in the edition."""
-    assert assess(holders, open_licence="", country="ES", on=on).status == expected
+    assert assess(holders, is_translation=False, open_licence="", country="ES", on=on).status == expected
 
 
 @pytest.mark.parametrize("country", ["FR", "US", "", "XX"])
 def test_countries_without_a_table_are_unknown(country: str) -> None:
     """Being free in Spain says nothing about another country."""
-    assert assess([AUSTEN], open_licence="", country=country, on=TODAY).status == Rights.UNKNOWN
+    assert assess([AUSTEN], is_translation=False, open_licence="", country=country, on=TODAY).status == Rights.UNKNOWN
 
 
 def test_an_open_licence_is_free_whoever_wrote_it() -> None:
     """The rights holders already gave permission."""
-    result = assess([author(None, 1980)], open_licence="CC BY", country="ES", on=TODAY)
+    result = assess([author(None, 1980)], is_translation=False, open_licence="CC BY", country="ES", on=TODAY)
 
     assert result.status == Rights.FREE
     assert result.reason == "This edition is published under CC BY, an open licence."
@@ -97,7 +97,7 @@ def test_an_open_licence_is_free_whoever_wrote_it() -> None:
 )
 def test_reasons_explain_the_rule_that_decided(holders: list[RightsHolder], reason: str) -> None:
     """The reason is shown to readers as it is."""
-    assert assess(holders, open_licence="", country="ES", on=TODAY).reason == reason
+    assert assess(holders, is_translation=False, open_licence="", country="ES", on=TODAY).reason == reason
 
 
 @pytest.mark.django_db
@@ -127,3 +127,33 @@ def test_update_rights_uses_the_licence_of_the_edition() -> None:
     update_rights(edition, TODAY)
 
     assert RightsStatus.objects.get().status == Rights.FREE
+
+
+@pytest.mark.parametrize(
+    ("holders", "expected"),
+    [
+        pytest.param([AUSTEN], Rights.UNKNOWN, id="translator not recorded"),
+        pytest.param([AUSTEN, RightsHolder("Eva Gil", "illustrator", 1850)], Rights.UNKNOWN, id="only an illustrator"),
+        pytest.param([AUSTEN, translator(1832)], Rights.FREE, id="translator recorded"),
+        pytest.param([author(1990)], Rights.COPYRIGHTED, id="author still protected"),
+    ],
+)
+def test_a_translation_needs_its_translator(holders: list[RightsHolder], expected: Rights) -> None:
+    """A translation without a translator has rights nobody has checked."""
+    assert assess(holders, is_translation=True, open_licence="", country="ES", on=TODAY).status == expected
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("original", "language", "expected"),
+    [("en", "en", Rights.FREE), ("en", "fr", Rights.UNKNOWN), ("", "en", Rights.UNKNOWN)],
+)
+def test_the_languages_tell_a_translation(original: str, language: str, expected: Rights) -> None:
+    """An edition in another language, or of an unknown original, is a translation."""
+    edition = make_edition("Emma", language=language, rights={})
+    edition.work.original_language = original
+    edition.work.save()
+
+    update_rights(edition, TODAY)
+
+    assert edition.rights.get().status == expected

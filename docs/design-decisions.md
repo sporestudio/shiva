@@ -120,3 +120,29 @@ source formats. MOBI is dropped from the first version: Amazon no longer accepts
 
 **Why:** Calibre is heavy (GPL, Qt dependencies) and conversion quality needs testing per source; deferring it keeps
 the first version small.
+
+## 12. Search with trigrams over one normalised column
+
+**Decision:** each work keeps a `search_text` column with its titles, the titles of its editions and its authors, in
+lowercase and without accents. A search asks for every word in it; only when nothing matches does it fall back to
+trigram similarity (`pg_trgm`). This narrows decision 2: no PostgreSQL full-text search and no `unaccent` for now.
+
+**Why:** readers search by title or author, which are short texts in many languages. Full-text search adds ranking and
+stemming for long texts, and neither helps here. One column with one GIN index serves both steps, and the same Python
+function normalises the index and the query, so they cannot drift apart.
+
+**Given up:** searching inside synopses or subjects. The column must be refreshed after a change
+(`catalog.services.refresh_work`). The typo fallback compares against every work; with a large catalog, measure it and
+switch to the indexed operator if it is slow.
+
+## 13. The visitor's country comes from the proxy
+
+**Decision:** the proxy or CDN in front of the site writes the country in a header, named by `COUNTRY_HEADER`. The web
+app forwards it to the API, which computes the availability. Without a valid header nothing can be downloaded;
+`DEFAULT_COUNTRY` only applies when no header is configured, and is empty outside development.
+
+**Why:** rights depend on the country, so the answer must fail towards offering less. A CDN already knows the country;
+a GeoIP database of our own would need updates and a licence.
+
+**Given up:** the API trusts the header, so it must only be reachable through a proxy that overwrites it. Visitors
+behind a VPN get the country of the VPN.

@@ -15,7 +15,7 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
    TakedownRequest, and migrations. LibraryEntry comes with the personal library (step 7).
 3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
 4. [x] Rights calculation per country, starting with Spain.
-5. [ ] Search endpoint with PostgreSQL full-text search, trigrams and filters.
+5. [x] Search endpoint with trigrams and filters ([design decision 12](design-decisions.md#12-search-with-trigrams-over-one-normalised-column)).
 6. [ ] Web: header and the Home, Results and Book screens.
 7. [ ] Accounts and the personal library.
 8. [ ] Format conversion with Calibre (see [design decision 11](design-decisions.md#11-format-conversion-deferred-mobi-out-of-the-first-version-proposed)).
@@ -26,6 +26,16 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 - File storage (django-storages with R2) is planned, not built ([design decision 10](design-decisions.md#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)).
 - `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
   works; recheck when Next.js updates it.
+
+## Before launch
+
+- The backend must only be reachable through the proxy that sets `COUNTRY_HEADER`: whoever reaches it directly can
+  choose a country.
+- Questions for a lawyer, found in the review of the rights engine:
+  - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
+    of death.
+  - When is a licence typed by the person who uploaded a file (Internet Archive) enough to call an edition free?
+  - How long are the reports of readers kept, with their optional email address?
 
 ## Open questions (from the brief, section 8)
 

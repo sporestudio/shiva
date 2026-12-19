@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from catalog.models import Author, Contributor, Edition, File, Rights, RightsStatus, TakedownRequest
@@ -84,3 +85,30 @@ def test_records_describe_themselves() -> None:
     assert str(RightsStatus.objects.get()) == "Emma (en), ES: Free"
     assert str(translator) == "Ana Ruiz (Translator)"
     assert str(request) == "It should not be free: Emma"
+
+
+def test_deleting_a_file_deletes_its_conversions() -> None:
+    """A conversion must not outlive the file that a takedown removed."""
+    edition = make_edition(formats=["epub", "pdf"])
+    original = edition.files.get(format="epub")
+    edition.files.filter(format="pdf").update(converted_from=original)
+
+    original.delete()
+
+    assert not File.objects.exists()
+
+
+def test_a_conversion_comes_from_an_original_of_the_same_edition() -> None:
+    """Chains, or an original elsewhere, would escape a takedown."""
+    edition = make_edition(formats=["epub", "pdf"])
+    original, conversion = edition.files.get(format="epub"), edition.files.get(format="pdf")
+    conversion.converted_from = original
+    conversion.clean()
+    conversion.save()
+
+    chained = File(edition=edition, format="azw3", converted_from=conversion)
+    with pytest.raises(ValidationError, match="itself a conversion"):
+        chained.clean()
+    elsewhere = File(edition=make_edition("Emma"), format="pdf", converted_from=original)
+    with pytest.raises(ValidationError, match="another edition"):
+        elsewhere.clean()

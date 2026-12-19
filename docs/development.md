@@ -21,6 +21,7 @@ instead of `backend/.venv`, so the Makefile always runs it as `env -u VIRTUAL_EN
 make setup      # .env from .env.example, Poetry and pnpm installs, Git hooks
 make services   # PostgreSQL 18 and Redis 8 in Docker
 make migrate    # apply the migrations
+make seed       # a small sample catalog, with made-up files
 make backend    # Django on http://localhost:8000 (API at /api/, docs at /api/docs)
 make web        # Next.js on http://localhost:3000, in another terminal
 ```
@@ -35,6 +36,7 @@ Run `make help` for the full list.
 | Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
+| Load a small sample catalog with made-up files | `make seed` |
 | Regenerate the API types for the web | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |

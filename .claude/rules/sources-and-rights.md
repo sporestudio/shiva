@@ -48,6 +48,8 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
   illustrator of that edition are free in that country. A missing death year makes the result `unknown`, with one
   exception that opens no download: a contribution published less than the shortest term ago is `copyrighted`, because
   its author is taken to be alive when it was published.
+- An edition in another language than the original, or of a work whose original language is not recorded, is a
+  translation: without a recorded translator it is `unknown`. Record introductions and notes as a contributor too.
 - Only the year of death is stored, so a year split by a change of law gets the longer term (Spain, 1987).
 - An open licence stated by the source (CC0, CC BY, CC BY-SA) makes the edition `free`. Licences with NC or ND
   conditions are not in the list: adding one needs a decision.
@@ -65,3 +67,6 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
 
 - A takedown request must be able to hide a work, an edition or a file immediately, for every country, without a
   deploy. Hidden items never reach search results or downloads.
+- Hiding a file hides its conversions. A conversion points straight at its original, in the same edition: code that
+  creates files calls `File.clean()`, which checks it.
+- Queries for readers start from `visible_works`, `visible_editions` or `downloadable_files` (`catalog/search.py`).

@@ -119,6 +119,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Start PostgreSQL and Redis | `make services` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
+| Load a small sample catalog with made-up files | `make seed` |
 | Regenerate the web's API types | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |

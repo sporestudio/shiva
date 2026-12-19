@@ -25,7 +25,7 @@ class RightsHolder:
 
     Attributes:
         name: The name shown in the reason.
-        role: ``author``, ``translator`` or ``illustrator``.
+        role: ``author``, or the role of a contributor to the edition.
         death_year: None when not known, also for someone still alive.
         published_year: The year their contribution was published: the work
             for an author, the edition for a translator or illustrator.
@@ -124,12 +124,16 @@ def still_protected(holder: RightsHolder, rules: CountryRules, year: int) -> boo
     return holder.published_year is not None and holder.published_year + rules.shortest_term + 1 > year
 
 
-def assess(holders: list[RightsHolder], *, open_licence: str, country: str, on: date) -> Assessment:
+def assess(
+    holders: list[RightsHolder], *, is_translation: bool, open_licence: str, country: str, on: date
+) -> Assessment:
     """Decide the rights of an edition in a country on a date.
 
     Args:
         holders: The authors of the work, and the translators and
             illustrators of the edition.
+        is_translation: Whether the edition is not in the original language,
+            or that language is not known. It then needs a translator.
         open_licence: The name of the open licence the source states, or an
             empty string.
         country: The ISO 3166-1 code of the country.
@@ -143,24 +147,42 @@ def assess(holders: list[RightsHolder], *, open_licence: str, country: str, on: 
     rules = COUNTRIES.get(country)
     if rules is None:
         return Assessment(Rights.UNKNOWN, "We have not checked the copyright terms of this country yet.")
-    if not any(holder.role == "author" for holder in holders):
-        return Assessment(Rights.UNKNOWN, "The author of this book is not known for certain.")
-
     for holder in holders:
         if still_protected(holder, rules, on.year):
             return Assessment(Rights.COPYRIGHTED, protected_reason(holder, rules))
-    expiries = [(holder, free_from(holder, rules)) for holder in holders]
-    for holder, expiry in expiries:
-        if expiry is None:
-            return Assessment(Rights.UNKNOWN, f"We do not know when {describe(holder)} died.")
-    last, expiry = max(expiries, key=lambda pair: pair[1] or 0)
+    doubt = missing_fact(holders, is_translation=is_translation)
+    if doubt:
+        return Assessment(Rights.UNKNOWN, doubt)
+    last = max(holders, key=lambda holder: free_from(holder, rules) or 0)
     who = describe(last)
     return Assessment(
         Rights.FREE,
         f"{who[0].upper()}{who[1:]} died in {last.death_year}. In {rules.name}, copyright lasted "
         f"{rules.term(last.death_year or 0)} years after that, so this edition has been in the public domain "
-        f"since {expiry}.",
+        f"since {free_from(last, rules)}.",
     )
+
+
+def missing_fact(holders: list[RightsHolder], *, is_translation: bool) -> str:
+    """Find what stops anyone from saying that the rights expired.
+
+    Args:
+        holders: Everyone recorded with rights in the edition.
+        is_translation: Whether the edition needs a translator.
+
+    Returns:
+        What is not known, as a sentence for the reader, or an empty string
+        when every fact is there.
+    """
+    roles = {holder.role for holder in holders}
+    if "author" not in roles:
+        return "The author of this book is not known for certain."
+    if is_translation and "translator" not in roles:
+        return "This edition is a translation, and we do not know who translated it."
+    for holder in holders:
+        if holder.death_year is None:
+            return f"We do not know when {describe(holder)} died."
+    return ""
 
 
 def protected_reason(holder: RightsHolder, rules: CountryRules) -> str:
