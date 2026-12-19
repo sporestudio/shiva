@@ -14,7 +14,7 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 2. [x] Data model (brief, section 5): Author, Work, Edition, Contributor, File, Source, RightsStatus,
    TakedownRequest, and migrations. LibraryEntry comes with the personal library (step 7).
 3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
-4. [ ] Rights calculation per country, starting with Spain.
+4. [x] Rights calculation per country, starting with Spain.
 5. [ ] Search endpoint with PostgreSQL full-text search, trigrams and filters.
 6. [ ] Web: header and the Home, Results and Book screens.
 7. [ ] Accounts and the personal library.
