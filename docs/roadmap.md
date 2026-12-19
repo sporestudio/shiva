@@ -27,6 +27,16 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 - `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
   works; recheck when Next.js updates it.
 
+## Before launch
+
+- The backend must only be reachable through the proxy that sets `COUNTRY_HEADER`: whoever reaches it directly can
+  choose a country.
+- Questions for a lawyer, found in the review of the rights engine:
+  - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
+    of death.
+  - When is a licence typed by the person who uploaded a file (Internet Archive) enough to call an edition free?
+  - How long are the reports of readers kept, with their optional email address?
+
 ## Open questions (from the brief, section 8)
 
 - Keep the Spanish name or switch to "Shiva's Plant".
