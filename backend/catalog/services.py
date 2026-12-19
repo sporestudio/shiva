@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 
 from catalog.models import Edition, RightsStatus, TakedownRequest, Work
 from catalog.rights import COUNTRIES, RightsHolder, assess
@@ -102,6 +103,21 @@ def refresh_outdated_rights(on: date) -> int:
                 edition.work = work
                 update_rights(edition, on)
     return len(keys)
+
+
+def refresh_popularity() -> int:
+    """Bring how much each work is read up to date, to order the results.
+
+    Call it after changing the downloads of many editions.
+
+    Returns:
+        How many works changed.
+    """
+    downloads = (
+        Edition.objects.filter(work=OuterRef("pk")).order_by().values("work").annotate(total=Sum("source_downloads"))
+    )
+    works = Work.objects.annotate(downloads=Coalesce(Subquery(downloads.values("total")), 0))
+    return works.exclude(popularity=F("downloads")).update(popularity=F("downloads"))
 
 
 def report_problem(work: Work, reason: TakedownRequest.Reason, message: str, contact_email: str = "") -> None:

@@ -100,6 +100,18 @@ def test_the_most_read_books_are_copied_first(mirror: Mirror) -> None:
     assert File.objects.get().edition.title == "Persuasion"
 
 
+def test_the_downloads_of_a_source_make_a_book_popular(client: Client, mirror: Mirror) -> None:
+    """Every edition of a work counts, and the number follows the source."""
+    mirror.records |= {2: rdf(2, downloads=7), 3: rdf(3, "Persuasion", downloads=15)}
+    run()
+    assert Work.objects.get(title="Emma").popularity == 17
+    assert [item["title"] for item in client.get("/api/books").json()["items"]] == ["Emma", "Persuasion"]
+
+    mirror.records[2] = rdf(2, downloads=1)
+    run()
+    assert [item["title"] for item in client.get("/api/books").json()["items"]] == ["Persuasion", "Emma"]
+
+
 def test_editions_of_a_book_are_one_work(mirror: Mirror) -> None:
     """The same title by the same author; another author is another book."""
     mirror.records[2] = rdf(2, "EMMA")

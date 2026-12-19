@@ -16,7 +16,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from catalog.models import Author, AuthorIdentity, Contributor, Edition, Work
-from catalog.services import index_work, refresh_work
+from catalog.services import index_work, refresh_popularity, refresh_work
 from ingest.records import SourceError
 
 if TYPE_CHECKING:
@@ -51,6 +51,7 @@ def load_catalog(source: Source, items: Iterable[CatalogItem], on: date) -> dict
         with transaction.atomic():
             load_batch(source, batch, on, totals)
         seen.update(item.record.identifier for item in batch)
+    refresh_popularity()
     totals["hidden"] = hide_withdrawn(source, seen)
     source.last_synced_at = timezone.now()
     source.save(update_fields=["last_synced_at"])

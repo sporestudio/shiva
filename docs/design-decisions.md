@@ -125,15 +125,16 @@ the first version small.
 
 **Decision:** each work keeps a `search_text` column with its titles, the titles of its editions and its authors, in
 lowercase and without accents. A search asks for every word in it; only when nothing matches does it fall back to
-trigram similarity (`pg_trgm`). This narrows decision 2: no PostgreSQL full-text search and no `unaccent` for now.
+trigram similarity (`pg_trgm`). The same title goes first, then the whole words, and then the most read works in their
+sources (`Work.popularity`, refreshed by the ingest). This narrows decision 2: no PostgreSQL full-text search and no `unaccent` for now.
 
 **Why:** readers search by title or author, which are short texts in many languages. Full-text search adds ranking and
 stemming for long texts, and neither helps here. One column with one GIN index serves both steps, and the same Python
 function normalises the index and the query, so they cannot drift apart.
 
 **Given up:** searching inside synopses or subjects. The column must be refreshed after a change
-(`catalog.services.refresh_work`). The typo fallback compares against every work; with a large catalog, measure it and
-switch to the indexed operator if it is slow.
+(`catalog.services.refresh_work`). The typo fallback uses the index, so its tolerance is a setting of the connection to
+PostgreSQL (`DATABASES` in the settings): a connection pooler in between has to let it through.
 
 ## 13. The visitor's country comes from the proxy
 

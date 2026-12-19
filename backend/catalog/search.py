@@ -21,10 +21,6 @@ if TYPE_CHECKING:
 
 type Availability = Literal["free", "copyrighted"]
 
-# How much of the query must appear in a title or author, from 0 to 1, for a
-# misspelled search to match. At 0.5, "Austin" still finds Austen.
-TYPO_TOLERANCE = 0.5
-
 
 @dataclass(frozen=True)
 class Filters:
@@ -85,18 +81,24 @@ def matching(works: QuerySet[Work], query: str) -> QuerySet[Work]:
         query: What the reader typed.
 
     Returns:
-        The matching works in order; all of them when the query has no words.
+        The matching works; all of them when the query has no words. The ones
+        with that very title go first, then the ones with its whole words
+        ("emma" is also in "dilemma"), and then the most read.
     """
     text = normalize(query)
+    by_popularity = ("-popularity", "sort_title", "pk")
     if not text:
-        return works.order_by("sort_title", "pk")
-    ranked = works.annotate(similarity=TrigramWordSimilarity(text, "search_text"))
-    every_word = Q()
-    for word in text.split():
-        every_word &= Q(search_text__contains=word)
-    exact = ranked.filter(every_word)
-    found = exact if exact.exists() else ranked.filter(similarity__gte=TYPO_TOLERANCE)
-    return found.order_by("-similarity", "sort_title", "pk")
+        return works.order_by(*by_popularity)
+    words = text.split()
+    found = works.filter(*(Q(search_text__contains=word) for word in words))
+    if found.exists():
+        return found.alias(
+            same_title=Q(title__iexact=query.strip()),
+            # A normalised word has no characters with a meaning in a pattern.
+            whole_words=Q(*(Q(search_text__regex=rf"\m{word}\M") for word in words)),
+        ).order_by("-same_title", "-whole_words", *by_popularity)
+    similar = works.filter(search_text__trigram_word_similar=text)
+    return similar.alias(similarity=TrigramWordSimilarity(text, "search_text")).order_by("-similarity", *by_popularity)
 
 
 def search(filters: Filters, country: str) -> QuerySet[Work]:
