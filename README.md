@@ -19,10 +19,8 @@ TypeScript. See [design decisions](docs/design-decisions.md).
 
 ```sh
 make setup      # dependencies, .env, Git hooks
-make services   # PostgreSQL and Redis in Docker
-make migrate
-make backend    # http://localhost:8000/api/docs
-make web        # http://localhost:3000
+make dev        # everything: http://localhost:3001, and the API at http://localhost:8000/api/docs
+make seed       # in another terminal, the first time: a small sample catalog
 ```
 
 More in [development](docs/development.md). Documentation index: [docs/](docs/README.md).
