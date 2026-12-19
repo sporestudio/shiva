@@ -17,6 +17,7 @@ from tests.catalog.factories import make_edition
 if TYPE_CHECKING:
     from django.test import Client
     from pytest_django import DjangoAssertNumQueries
+    from pytest_django.fixtures import Settings
 
     from catalog.models import Edition, File
 
@@ -143,6 +144,20 @@ def test_the_library_shows_the_rights_of_today(client: Client) -> None:
 
     (entry,) = library(client)
     assert (entry["book"]["availability"], entry["book"]["formats"]) == ("copyrighted", [])
+
+
+@pytest.mark.usefixtures("reader")
+def test_the_library_follows_the_country_of_the_visit(client: Client, settings: Settings) -> None:
+    """The same shelf offers no download from a country where the book is not free."""
+    settings.COUNTRY_HEADER = "X-Country"
+    client.put(url(make_edition(), "to_read"))
+
+    found = {
+        country: client.get("/api/library", headers={"X-Country": country}).json()[0]["book"]["availability"]
+        for country in ("ES", "FR")
+    }
+
+    assert found == {"ES": "free", "FR": "unknown"}
 
 
 @pytest.mark.usefixtures("reader")

@@ -188,6 +188,42 @@
         ]
       }
     },
+    "/api/books/{book_id}/reports": {
+      "post": {
+        "operationId": "catalog_api_report_book",
+        "summary": "Report a problem with a book",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "schema": {
+              "title": "Book Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Send a report to the admin site. It needs no account.\n\nThe session is ignored on purpose: a report is never tied to a reader.\n\nReturns:\n    Nothing: the report cannot be read back.",
+        "tags": [
+          "catalog"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/files/{file_id}/download": {
       "get": {
         "operationId": "catalog_api_download_file",
@@ -906,6 +942,44 @@
           "url"
         ],
         "title": "SourceOut",
+        "type": "object"
+      },
+      "Reason": {
+        "description": "What the report is about.",
+        "enum": [
+          "copyright",
+          "wrong-details",
+          "broken-file",
+          "other"
+        ],
+        "title": "Reason",
+        "type": "string"
+      },
+      "ReportIn": {
+        "description": "A problem with a book. The address is optional, and only to answer.",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "message": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Message",
+            "type": "string"
+          },
+          "contact_email": {
+            "default": "",
+            "maxLength": 254,
+            "title": "Contact Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "message"
+        ],
+        "title": "ReportIn",
         "type": "object"
       },
       "AccountOut": {

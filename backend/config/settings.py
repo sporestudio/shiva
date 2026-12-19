@@ -135,10 +135,10 @@ ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupForm"
 ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
-# allauth limits the attempts to sign in, join or reset a password by address.
-# Without the number of proxies in front, every visitor shares the address of
-# the proxy, and so the limit.
-ALLAUTH_TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
+# allauth limits the attempts to sign in, join or reset a password by address,
+# and the API limits the reports of problems. Without the number of proxies in
+# front, every visitor shares the address of the proxy, and so the limit.
+ALLAUTH_TRUSTED_PROXY_COUNT = NINJA_NUM_PROXIES = env_int("TRUSTED_PROXY_COUNT", 0)
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG

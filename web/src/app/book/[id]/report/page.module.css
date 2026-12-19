@@ -1,0 +1,9 @@
+.column {
+  max-width: 640px;
+}
+
+.book {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 20px;
+}

@@ -15,7 +15,7 @@ from ninja.security import django_auth
 from pydantic import Field
 
 from accounts.models import User
-from accounts.services import reader
+from accounts.services import delete_reader, reader
 from catalog.models import FileFormat
 from config.http import not_shared
 
@@ -73,5 +73,5 @@ def delete_account(request: HttpRequest) -> Status[None]:
     """
     user = reader(request)
     logout(request)
-    user.delete()
+    delete_reader(user)
     return Status(204, None)

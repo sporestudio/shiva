@@ -224,6 +224,17 @@ def test_the_country_header_decides_what_is_free(
     assert download.status_code == (200 if free else 404)
 
 
+def test_a_hidden_book_is_not_suggested(client: Client) -> None:
+    """A takedown also reaches the related books."""
+    shown, hidden = make_edition("Emma"), make_edition("Persuasion")
+    page = f"/api/books/{shown.work_id}"
+    assert [related["title"] for related in client.get(page).json()["related"]] == ["Persuasion"]
+
+    Work.objects.filter(pk=hidden.work_id).update(hidden_at=timezone.now())
+
+    assert client.get(page).json()["related"] == []
+
+
 def test_without_a_country_nothing_is_free(client: Client, settings: Settings) -> None:
     """A missing configuration offers less, not more."""
     settings.COUNTRY_HEADER = ""

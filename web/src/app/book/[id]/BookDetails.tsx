@@ -17,8 +17,16 @@ const NO_DOWNLOAD: Record<Edition["rights"], string> = {
   copyrighted: "This book is still in copyright, so we cannot offer a download.",
   unknown:
     "We have not confirmed that this book is free in your country, so we cannot offer a download.",
-  free: "This book is free in your country, but we do not have a file of it yet.",
+  free: "We do not have a file of this book to offer.",
 };
+
+function ReportLink({ bookId }: { bookId: number }) {
+  return (
+    <Link href={`/book/${bookId}/report`} className={buttons.text}>
+      Report a problem
+    </Link>
+  );
+}
 
 interface Props {
   book: Book;
@@ -92,6 +100,7 @@ export function BookDetails({ book, edition, reader }: Props) {
                     </>
                   )}
                 </p>
+                <ReportLink bookId={book.id} />
               </section>
             </div>
           </>
@@ -102,6 +111,9 @@ export function BookDetails({ book, edition, reader }: Props) {
             </p>
             <WaysToGetIt book={book} reader={reader} />
             <RelatedBooks book={book} />
+            <p className={styles.report}>
+              <ReportLink bookId={book.id} />
+            </p>
           </>
         )}
       </div>

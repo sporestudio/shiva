@@ -1,21 +1,25 @@
-"""Public endpoints of the catalog: search, book pages and downloads."""
+"""Public endpoints of the catalog: search, book pages, downloads and reports."""
 
 from __future__ import annotations
 
 from math import ceil
 from typing import Annotated, Any, Literal
 
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db.models import Count, Q
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from ninja import Query, Router, Schema
-from pydantic import Field
+from ninja import Query, Router, Schema, Status
+from ninja.throttling import AnonRateThrottle
+from pydantic import AfterValidator, Field, StringConstraints
 
 from accounts.models import User
 from catalog.country import visitor_country
-from catalog.models import ContributorRole, FileFormat, Rights, Work
+from catalog.models import ContributorRole, FileFormat, Rights, TakedownRequest, Work
 from catalog.search import Filters, downloadable_files, search, visible_editions, visible_works, with_details
+from catalog.services import report_problem
 from config.http import not_shared
 from library.services import record_download
 
@@ -24,6 +28,8 @@ router = Router(tags=["catalog"])
 PAGE_SIZE = 20
 FEATURED_LIMIT = 6
 RELATED_LIMIT = 3
+# Per address, counted in the cache for an hour: the form is open to anybody.
+REPORT_RATE = "20/h"
 
 
 class SearchIn(Schema):
@@ -110,6 +116,40 @@ class BookOut(BookSummary):
     synopsis: str
     editions: list[EditionOut]
     related: list[BookSummary]
+
+
+def optional_email(value: str) -> str:
+    """Check an email address that may be missing.
+
+    Args:
+        value: The address, or an empty string.
+
+    Returns:
+        The same value. Django's ``ValidationError`` is not a ``ValueError``,
+        so it is turned into one for the 422 answer.
+
+    Raises:
+        ValueError: It is not an email address.
+    """
+    if value:
+        try:
+            validate_email(value)
+        except ValidationError as error:
+            raise ValueError(error.message) from error
+    return value
+
+
+class ReportIn(Schema):
+    """A problem with a book. The address is optional, and only to answer."""
+
+    reason: TakedownRequest.Reason
+    # PostgreSQL cannot store the null character.
+    message: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000, pattern=r"^[^\x00]*$")
+    ]
+    contact_email: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=254), AfterValidator(optional_email)
+    ] = ""
 
 
 def availability_of(editions: list[Any]) -> Rights:
@@ -253,6 +293,25 @@ def get_book(request: HttpRequest, book_id: int) -> dict[str, Any]:
         "editions": [edition_out(edition) for edition in work.shown_editions],  # type: ignore[attr-defined]  # added by with_details
         "related": [summary(other) for other in with_details(related, country)[:RELATED_LIMIT]],
     }
+
+
+@router.post(
+    "/books/{int:book_id}/reports",
+    response={204: None},
+    throttle=AnonRateThrottle(REPORT_RATE),
+    summary="Report a problem with a book",
+)
+@not_shared
+def report_book(request: HttpRequest, book_id: int, report: ReportIn) -> Status[None]:
+    """Send a report to the admin site. It needs no account.
+
+    The session is ignored on purpose: a report is never tied to a reader.
+
+    Returns:
+        Nothing: the report cannot be read back.
+    """
+    report_problem(get_object_or_404(visible_works(), pk=book_id), report.reason, report.message, report.contact_email)
+    return Status(204, None)
 
 
 @router.get("/files/{int:file_id}/download", url_name="download_file", summary="Download a file")

@@ -52,6 +52,10 @@
   line-height: 1.2;
 }
 
+.report {
+  margin: 20px 0 0;
+}
+
 /* A flex basis wider than a phone would push the text out of the page. */
 @media (max-width: 640px) {
   .details {
