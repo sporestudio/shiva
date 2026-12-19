@@ -8,7 +8,7 @@ VENV    := backend/.venv/bin
 PNPM    := pnpm -C web
 MANAGE  := cd backend && .venv/bin/python manage.py
 
-.PHONY: help setup services services-stop backend web worker migrations migrate api-types lint typecheck test check
+.PHONY: help setup services services-stop backend web worker migrations migrate seed api-types lint typecheck test check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -39,6 +39,9 @@ migrations: ## Create migrations for model changes
 
 migrate: ## Apply migrations
 	$(MANAGE) migrate
+
+seed: ## Load a small sample catalog with made-up files (development only)
+	$(MANAGE) seed_catalog
 
 api-types: ## Export the OpenAPI schema and regenerate the web's API types
 	$(MANAGE) export_openapi_schema --api config.api.api --indent 2 --output ../web/src/lib/api/openapi.json
