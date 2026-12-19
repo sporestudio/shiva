@@ -7,8 +7,11 @@ POETRY  := env -u VIRTUAL_ENV poetry --project backend
 VENV    := backend/.venv/bin
 PNPM    := pnpm -C web
 MANAGE  := cd backend && .venv/bin/python manage.py
+# Where the web app listens. Not 3000, the default of many other tools. Django
+# has to know it, to trust its forms and to build the links of the emails.
+WEB_PORT ?= 3001
 
-.PHONY: help setup services services-stop backend web worker migrations migrate seed api-types lint typecheck test check
+.PHONY: help setup dev services services-stop backend web worker migrations migrate seed api-types lint typecheck test check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -19,6 +22,9 @@ setup: ## Create .env, install backend and web dependencies, install the Git hoo
 	$(PNPM) install
 	$(VENV)/pre-commit install
 
+dev: services migrate ## Start everything: services, migrations, Django and Next.js (Ctrl+C stops the last two)
+	@$(MAKE) --no-print-directory -j2 backend web
+
 services: ## Start PostgreSQL and Redis and wait until they are healthy
 	docker compose up -d --wait
 
@@ -26,10 +32,10 @@ services-stop: ## Stop PostgreSQL and Redis (data is kept)
 	docker compose stop
 
 backend: ## Run the Django development server on :8000
-	$(MANAGE) runserver
+	cd backend && WEB_ORIGIN=http://localhost:$(WEB_PORT) .venv/bin/python manage.py runserver
 
-web: ## Run the Next.js development server on :3000
-	$(PNPM) dev
+web: ## Run the Next.js development server on :3001, or on WEB_PORT
+	$(PNPM) dev --port $(WEB_PORT)
 
 worker: ## Run a Celery worker with the beat scheduler
 	cd backend && .venv/bin/celery -A config worker --beat --loglevel=info

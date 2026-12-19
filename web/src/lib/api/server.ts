@@ -1,10 +1,26 @@
 import { cookies, headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import createClient from "openapi-fetch";
 
 import type { paths } from "./schema";
 
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:8000";
 export const SESSION_COOKIE = "sessionid";
+
+/** Says what is missing when nobody answers: "fetch failed" alone does not. */
+async function reachApi(request: Request): Promise<Response> {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    unstable_rethrow(error); // Next.js stops a prerender this way.
+    throw new Error(
+      `The API does not answer at ${API_ORIGIN}. In development, start it with "make dev".`,
+      {
+        cause: error,
+      },
+    );
+  }
+}
 
 /**
  * Typed client for the backend API, for server components.
@@ -27,5 +43,5 @@ export async function serverApi() {
   if (countryHeader && country) {
     outgoing[countryHeader] = country;
   }
-  return createClient<paths>({ baseUrl: API_ORIGIN, headers: outgoing });
+  return createClient<paths>({ baseUrl: API_ORIGIN, headers: outgoing, fetch: reachApi });
 }

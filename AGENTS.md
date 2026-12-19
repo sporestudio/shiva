@@ -116,7 +116,8 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Task | Command (from the repository root) |
 | --- | --- |
 | Install everything and the Git hooks | `make setup` |
-| Start PostgreSQL and Redis | `make services` |
+| Start everything: services, migrations, Django and Next.js | `make dev` |
+| Start only PostgreSQL and Redis | `make services` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load a small sample catalog with made-up files | `make seed` |

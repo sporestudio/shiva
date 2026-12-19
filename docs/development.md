@@ -19,12 +19,13 @@ instead of `backend/.venv`, so the Makefile always runs it as `env -u VIRTUAL_EN
 
 ```sh
 make setup      # .env from .env.example, Poetry and pnpm installs, Git hooks
-make services   # PostgreSQL 18 and Redis 8 in Docker
-make migrate    # apply the migrations
-make seed       # a small sample catalog, with made-up files
-make backend    # Django on http://localhost:8000 (API at /api/, docs at /api/docs)
-make web        # Next.js on http://localhost:3000, in another terminal
+make dev        # PostgreSQL and Redis in Docker, the migrations, Django and Next.js
+make seed       # in another terminal: a small sample catalog, with made-up files
 ```
+
+The site is at <http://localhost:3001> and the API at <http://localhost:8000/api/docs>. The web app shows nothing without
+the API, so start both. For another port, use `make dev WEB_PORT=3005`: it also tells Django, which rejects the forms of
+any other origin.
 
 ## Commands
 
@@ -33,6 +34,7 @@ Run `make help` for the full list.
 | Task | Command |
 | --- | --- |
 | Install everything and the Git hooks | `make setup` |
+| Start everything | `make dev` |
 | Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |

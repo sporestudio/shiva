@@ -28,7 +28,7 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1"] if D
 
 # Origin of the Next.js site. The API trusts it for CSRF, and allauth builds
 # the links in its emails (verification, password reset) from it.
-WEB_ORIGIN = env_str("WEB_ORIGIN", "http://localhost:3000")
+WEB_ORIGIN = env_str("WEB_ORIGIN", "http://localhost:3001")
 CSRF_TRUSTED_ORIGINS = [WEB_ORIGIN]
 
 INSTALLED_APPS = [
