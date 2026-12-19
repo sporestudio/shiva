@@ -1,0 +1,86 @@
+---
+# Runs the same checks as `make check`, plus the production build of the web
+# app. Actions are pinned by commit SHA; Dependabot bumps them.
+name: Check
+
+"on":
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_DB: shiva
+          POSTGRES_USER: shiva
+          POSTGRES_PASSWORD: shiva
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shiva -d shiva"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8.6.10-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install Poetry
+        run: pipx install 'poetry>=2,<3'
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+          cache: poetry
+          cache-dependency-path: backend/poetry.lock
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Cache the pre-commit environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install the dependencies
+        run: make setup
+
+      - name: Lint
+        run: make lint
+
+      - name: Check the types
+        run: make typecheck
+
+      - name: Run the tests
+        run: make test
+
+      - name: Build the web app
+        run: pnpm -C web build

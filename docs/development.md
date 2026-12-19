@@ -56,6 +56,16 @@ Run `make help` for the full list.
   topic branch.
 - **Milestones:** annotated tags on `main` (`v0.1.0`, ...), listed in the [roadmap](roadmap.md).
 
+## CI
+
+GitHub Actions runs on every PR and on `dev`. Both workflows are in [`.github/workflows/`](../.github/workflows/):
+
+- `check.yml`: the same steps as `make check`, with PostgreSQL and Redis as services, plus the production build of the
+  web app.
+- `conventions.yml`: the PR title and every commit message follow Conventional Commits.
+
+Actions are pinned by commit SHA and Dependabot proposes the updates every week.
+
 ## Claude Code
 
 Claude Code reads [`AGENTS.md`](../AGENTS.md) through `CLAUDE.md`, plus the path-scoped rules in
