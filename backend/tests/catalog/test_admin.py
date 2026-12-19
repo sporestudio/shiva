@@ -1,0 +1,115 @@
+"""Tests of the admin site: takedowns work at once, without a deploy."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from django.urls import reverse
+
+from catalog.models import TakedownRequest, Work
+from tests.catalog.factories import make_author, make_edition
+
+if TYPE_CHECKING:
+    from django.test import Client
+
+pytestmark = pytest.mark.django_db
+
+
+def run_action(client: Client, model: str, action: str, pk: int) -> None:
+    """Run an admin action on one record, as a click would."""
+    response = client.post(
+        reverse(f"admin:catalog_{model}_changelist"), {"action": action, "_selected_action": [pk]}, follow=True
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("model", ["work", "edition", "file"])
+def test_items_can_be_hidden_and_shown_again(admin_client: Client, model: str) -> None:
+    """Every level of the catalog can be taken down on its own."""
+    edition = make_edition()
+    item = {"work": edition.work, "edition": edition, "file": edition.files.get()}[model]
+
+    run_action(admin_client, model, "hide", item.pk)
+    item.refresh_from_db()
+    assert item.hidden_at is not None
+
+    run_action(admin_client, model, "unhide", item.pk)
+    item.refresh_from_db()
+    assert item.hidden_at is None
+
+
+def test_accepting_a_report_hides_the_book(admin_client: Client) -> None:
+    """One click handles a rights claim."""
+    work = make_edition().work
+    report = TakedownRequest.objects.create(work=work, work_title=work.title, reason="copyright", message="Mine")
+
+    run_action(admin_client, "takedownrequest", "accept_and_hide", report.pk)
+
+    report.refresh_from_db()
+    work.refresh_from_db()
+    assert report.status == TakedownRequest.Status.ACCEPTED
+    assert report.handled_at is not None
+    assert work.hidden_at is not None
+
+
+def test_rejecting_a_report_keeps_the_book(admin_client: Client) -> None:
+    """A rejected report is closed and nothing else changes."""
+    work = make_edition().work
+    report = TakedownRequest.objects.create(work=work, work_title=work.title, reason="other", message="Hm")
+
+    run_action(admin_client, "takedownrequest", "reject", report.pk)
+
+    report.refresh_from_db()
+    work.refresh_from_db()
+    assert report.status == TakedownRequest.Status.REJECTED
+    assert work.hidden_at is None
+
+
+@pytest.mark.parametrize("model", ["author", "source", "work", "edition", "file", "takedownrequest"])
+def test_admin_pages_open(admin_client: Client, model: str) -> None:
+    """The lists and the edition form render."""
+    edition = make_edition()
+
+    assert admin_client.get(reverse(f"admin:catalog_{model}_changelist")).status_code == 200
+    assert admin_client.get(reverse("admin:catalog_edition_change", args=[edition.pk])).status_code == 200
+
+
+def test_works_saved_in_the_admin_are_searchable(admin_client: Client) -> None:
+    """The search text follows what is typed in the admin."""
+    author = make_author("Mary Shelley")
+    data = {
+        "title": "Frankenstein",
+        "sort_title": "Frankenstein",
+        "authors": [author.pk],
+        "subjects": "",
+        "editions-TOTAL_FORMS": 0,
+        "editions-INITIAL_FORMS": 0,
+    }
+
+    assert admin_client.post(reverse("admin:catalog_work_add"), data).status_code == 302
+    assert Work.objects.get().search_text == "frankenstein mary shelley"
+
+    renamed = {"name": "Mary W. Shelley", "sort_name": "Shelley, Mary W."}
+    assert admin_client.post(reverse("admin:catalog_author_change", args=[author.pk]), renamed).status_code == 302
+    assert Work.objects.get().search_text == "frankenstein mary w shelley"
+
+
+def test_editions_saved_in_the_admin_are_searchable(admin_client: Client) -> None:
+    """A title corrected in the admin is found at once."""
+    edition = make_edition("Ema")
+    data = {
+        "work": edition.work.pk,
+        "title": "Emma",
+        "language": "en",
+        "source": edition.source.pk,
+        "source_identifier": edition.source_identifier,
+        "contributors-TOTAL_FORMS": 0,
+        "contributors-INITIAL_FORMS": 0,
+        "rights-TOTAL_FORMS": 0,
+        "rights-INITIAL_FORMS": 0,
+    }
+
+    assert admin_client.post(reverse("admin:catalog_edition_change", args=[edition.pk]), data).status_code == 302
+    edition.work.refresh_from_db()
+    assert "emma" in edition.work.search_text
