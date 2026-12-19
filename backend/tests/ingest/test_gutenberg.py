@@ -95,6 +95,25 @@ def test_the_original_language_is_only_stated_when_it_is_clear(expected: str, ch
     assert item.record.original_language == expected
 
 
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Allworth Abbey : $b or, Eudora", "Allworth Abbey: or, Eudora"),
+        ("Emma; $b A Novel", "Emma; A Novel"),
+        ("Emma = $b Emma", "Emma = Emma"),
+        ("Emma $c by Jane Austen", "Emma by Jane Austen"),
+        ("How to Live on $10 a Week", "How to Live on $10 a Week"),
+        ("Guerre et paix : roman", "Guerre et paix : roman"),
+    ],
+)
+def test_titles_lose_the_codes_of_library_records(title: str, expected: str) -> None:
+    """A reader would not know what they are."""
+    item = read_book(rdf(1, title))
+
+    assert item is not None
+    assert item.record.title == expected
+
+
 def test_a_sign_of_a_translation_is_kept() -> None:
     """Another edition may settle the original language, and this one still needs its translator."""
     plain, signed = read_book(rdf(1)), read_book(rdf(2, "Emma, from the French of Madame Dupont"))

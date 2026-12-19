@@ -12,7 +12,7 @@ from itertools import batched
 from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from catalog.models import Author, AuthorIdentity, Contributor, Edition, Work
@@ -51,8 +51,8 @@ def load_catalog(source: Source, items: Iterable[CatalogItem], on: date) -> dict
         with transaction.atomic():
             load_batch(source, batch, on, totals)
         seen.update(item.record.identifier for item in batch)
-    refresh_popularity()
     totals["hidden"] = hide_withdrawn(source, seen)
+    refresh_popularity()
     source.last_synced_at = timezone.now()
     source.save(update_fields=["last_synced_at"])
     return totals
@@ -302,13 +302,17 @@ def find_work(source: Source, record: Record) -> Work | None:
 
     Returns:
         The work, locked, or None when it is not in the catalog yet. A hidden
-        one goes first: its new editions have to be hidden too.
+        one goes first, and then one with a hidden edition in the same
+        language: the new edition has to be hidden too.
     """
     wanted = {author_of(source, person) for person in record.authors}
     if not wanted or None in wanted:
         return None
-    candidates = Work.objects.filter(authors=min(filter(None, wanted)), title__iexact=record.title).order_by(
-        F("hidden_at").desc(nulls_last=True), "pk"
+    hidden = Edition.objects.filter(work=OuterRef("pk"), language=record.language).exclude(hidden_at=None)
+    candidates = (
+        Work.objects.filter(authors=min(filter(None, wanted)), title__iexact=record.title)
+        .alias(has_hidden=Exists(hidden))
+        .order_by(F("hidden_at").desc(nulls_last=True), "-has_hidden", "pk")
     )
     found = next((work.pk for work in candidates if set(work.authors.values_list("pk", flat=True)) == wanted), None)
     found = found or find_corrected_work(source, record)

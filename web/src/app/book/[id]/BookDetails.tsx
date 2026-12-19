@@ -5,7 +5,7 @@ import buttons from "@/components/buttons.module.css";
 import page from "@/components/page.module.css";
 import type { Reader } from "@/lib/api/library";
 import type { Book, Edition } from "@/lib/books";
-import { editionByline, joinNames, languageName } from "@/lib/books";
+import { editionByline, editionLabel, joinNames } from "@/lib/books";
 
 import styles from "./BookDetails.module.css";
 import { DownloadCard } from "./DownloadCard";
@@ -63,7 +63,7 @@ export function BookDetails({ book, edition, reader }: Props) {
                 aria-current={other.id === edition?.id ? "true" : undefined}
                 className={buttons.toggle}
               >
-                {[languageName(other.language), other.year].filter(Boolean).join(", ")}
+                {editionLabel(other, book.editions)}
               </Link>
             ))}
           </nav>
