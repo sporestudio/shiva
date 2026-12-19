@@ -1,0 +1,88 @@
+---
+default_install_hook_types:
+  - commit-msg
+  - pre-commit
+
+# Hooks without an explicit `stages` run on commit only; otherwise every hook
+# would run again on the commit-msg stage.
+default_stages: [pre-commit]
+
+# Generated files: rewritten by their tools, never edited or fixed by hand.
+exclude: ^(web/pnpm-lock\.yaml|backend/poetry\.lock|web/src/lib/api/(openapi\.json|schema\.d\.ts))$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: ^web/tsconfig\.json$  # JSON with comments allowed by TypeScript
+      - id: check-toml
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: ['--fix=lf']
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
+    hooks:
+      - id: yamllint
+        args: ['-c=.yamllint.yml']
+
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: d4df4cec471ce155946474590d7b95920f623ccb  # frozen: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+        exclude: ^web/AGENTS\.md$  # written by `next dev`, not by us
+
+  # Local hooks run the tools installed by Poetry and pnpm, so
+  # backend/pyproject.toml and web/package.json are the only places where
+  # their versions are set (no second pin here to keep in sync).
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: backend/.venv/bin/ruff check --fix --force-exclude  # honour ruff.toml excludes for passed files
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: backend/.venv/bin/ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: mypy-backend
+        name: mypy (backend)
+        # The Django plugin loads the settings, so mypy runs from backend/
+        # on the whole project (it is incremental and cached).
+        entry: bash -c 'cd backend && .venv/bin/mypy .'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: mypy-hooks
+        name: mypy (Claude Code hooks)
+        entry: backend/.venv/bin/mypy --strict --python-version 3.12
+        language: system
+        files: ^\.claude/hooks/.*\.py$
+      - id: prettier
+        name: prettier
+        entry: bash -c 'cd web && node_modules/.bin/prettier --check --ignore-unknown "${@#web/}"' --
+        language: system
+        files: ^web/
+      - id: eslint
+        name: eslint
+        entry: bash -c 'cd web && node_modules/.bin/eslint --max-warnings=0 "${@#web/}"' --
+        language: system
+        files: ^web/.*\.(ts|tsx|mts|mjs)$
+
+  # commit-msg stage: Conventional Commits with the project's types. Merge
+  # commits pass (no --strict), since PRs are merged with merge commits.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: 81d3af62ea96a1f69f0cfa8745f253d3c4740896  # frozen: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, chore, docs, refactor, test, ci]

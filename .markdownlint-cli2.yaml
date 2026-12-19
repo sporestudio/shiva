@@ -1,0 +1,5 @@
+---
+ignores:
+  - "**/node_modules/**"
+  - "backend/.venv/**"
+  - "web/AGENTS.md"

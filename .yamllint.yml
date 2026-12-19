@@ -1,0 +1,22 @@
+---
+extends: default
+
+rules:
+  line-length:
+    max: 160
+  document-start:
+    present: true
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false  # GitHub Actions uses `on:` as a key
+  comments:
+    min-spaces-from-content: 1
+  indentation:
+    spaces: 2
+    indent-sequences: true
+
+ignore: |
+  web/node_modules/
+  backend/.venv/
+  web/pnpm-lock.yaml
+  web/pnpm-workspace.yaml
