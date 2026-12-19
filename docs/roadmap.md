@@ -11,8 +11,8 @@ Claude Code setup. No catalog data yet.
 Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one story per step. Steps from the brief (section 9), in order:
 
 1. [x] Repository structure, `docker-compose.yml` (PostgreSQL, Redis).
-2. [ ] Data model (brief, section 5): Author, Work, Edition, File, Source, RightsStatus, LibraryEntry,
-   TakedownRequest, and migrations.
+2. [x] Data model (brief, section 5): Author, Work, Edition, Contributor, File, Source, RightsStatus,
+   TakedownRequest, and migrations. LibraryEntry comes with the personal library (step 7).
 3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
 4. [ ] Rights calculation per country, starting with Spain.
 5. [ ] Search endpoint with PostgreSQL full-text search, trigrams and filters.
