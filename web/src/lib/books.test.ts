@@ -1,4 +1,5 @@
-import { authorAndYear, joinNames, languageName } from "./books";
+import { authorAndYear, chooseEdition, editionByline, joinNames, languageName } from "./books";
+import { bookDetails, bookEdition } from "./testing";
 
 describe("authorAndYear", () => {
   it.each([
@@ -21,5 +22,43 @@ describe("languageName", () => {
   it("names a language, and keeps a code that has no name", () => {
     expect(languageName("fr")).toBe("French");
     expect(languageName("qaa")).toBe("qaa");
+  });
+});
+
+describe("editionByline", () => {
+  it("names the language of the edition", () => {
+    expect(editionByline(bookDetails(), bookEdition())).toBe("Jane Austen, 1813. In English");
+  });
+
+  it("credits a translation, with the title it has there", () => {
+    const edition = bookEdition({
+      language: "fr",
+      title: "Orgueil et Préjugés",
+      contributors: [{ name: "Valentine Leconte", role: "translator" }],
+    });
+
+    expect(editionByline(bookDetails(), edition)).toBe(
+      "Jane Austen, 1813. In French, as “Orgueil et Préjugés”. Translated by Valentine Leconte",
+    );
+  });
+});
+
+describe("chooseEdition", () => {
+  const locked = bookEdition({ id: 10, files: [] });
+  const free = bookEdition({ id: 11 });
+  const book = bookDetails({ editions: [locked, free] });
+
+  it("follows the choice of the reader", () => {
+    expect(chooseEdition(book, "10")).toBe(locked);
+  });
+
+  it("prefers an edition that can be downloaded", () => {
+    expect(chooseEdition(book)).toBe(free);
+    expect(chooseEdition(book, "999")).toBe(free);
+  });
+
+  it("shows an edition without files when there is nothing else", () => {
+    expect(chooseEdition(bookDetails({ editions: [locked] }))).toBe(locked);
+    expect(chooseEdition(bookDetails({ editions: [] }))).toBeUndefined();
   });
 });

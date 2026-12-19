@@ -1,0 +1,27 @@
+.title {
+  margin: 34px 0 16px;
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px 24px;
+}
+
+.book {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+.book:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}

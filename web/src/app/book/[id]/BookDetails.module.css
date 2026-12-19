@@ -1,0 +1,60 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 44px 68px;
+  margin-top: 18px;
+}
+
+.cover {
+  flex: 0 1 350px;
+  min-width: 230px;
+}
+
+.details {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+
+.byline {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 20px;
+  font-style: italic;
+}
+
+.synopsis {
+  max-width: 60ch;
+  margin: 0 0 28px;
+}
+
+.editions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 28px;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 24px 44px;
+  margin-top: 30px;
+}
+
+.notes p {
+  margin: 0;
+}
+
+.noteTitle {
+  margin: 0 0 4px;
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+/* A flex basis wider than a phone would push the text out of the page. */
+@media (max-width: 640px) {
+  .details {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,36 @@
+.card {
+  padding: 6px 30px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  padding: 24px 0;
+}
+
+.way + .way {
+  border-top: 1px solid var(--line);
+}
+
+.text {
+  flex: 1 1 200px;
+}
+
+.title {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.text p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.action {
+  flex: 0 0 210px;
+}
