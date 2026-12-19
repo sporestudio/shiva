@@ -45,10 +45,17 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
 - The rules live in one pure module (`catalog/rights.py` or a `catalog/rights/` package): no I/O, no ORM queries, no
   `today()` calls inside. The date and the country are inputs, so results are reproducible and testable.
 - Contributors have rights of their own. An edition is free only when the author **and** every translator and
-  illustrator of that edition are free in that country. A missing death year makes the result `unknown`.
+  illustrator of that edition are free in that country. A missing death year makes the result `unknown`, with one
+  exception that opens no download: a contribution published less than the shortest term ago is `copyrighted`, because
+  its author is taken to be alive when it was published.
+- Only the year of death is stored, so a year split by a change of law gets the longer term (Spain, 1987).
+- An open licence stated by the source (CC0, CC BY, CC BY-SA) makes the edition `free`. Licences with NC or ND
+  conditions are not in the list: adding one needs a decision.
+- After changing a work, an author, an edition or a contributor, call `catalog.services.refresh_work`: it recomputes
+  the rights and the search text. The admin site already does.
 - Country terms (start with Spain):
   - authors who died before 7 December 1987: 80 years after death, counted from 1 January of the following year;
-  - authors who died on or after that date: 70 years;
+  - authors who died on or after that date: 70 years, counted the same way;
   - Spain is the first table; each new country is a table with its own tests.
 - Every status carries a human-readable reason; it feeds the "Why it is free" section of the book page.
 - Test the rules table-driven, including the edges: the 1 January rollover, a translator still in copyright, a
