@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from catalog.models import RightsStatus
+from catalog.rights import COUNTRIES, RightsHolder, assess
 from catalog.text import normalize
 
 if TYPE_CHECKING:
-    from catalog.models import Work
+    from datetime import date
+
+    from catalog.models import Edition, Work
 
 
 def index_work(work: Work) -> None:
@@ -24,3 +28,44 @@ def index_work(work: Work) -> None:
     parts = dict.fromkeys(normalize(part) for part in (*titles, *names))
     work.search_text = " ".join(part for part in parts if part)
     work.save(update_fields=["search_text"])
+
+
+def update_rights(edition: Edition, on: date) -> None:
+    """Compute and store the rights of an edition in every known country.
+
+    Running it again for the same date leaves the same rows.
+
+    Args:
+        edition: The edition, already saved with its contributors.
+        on: The date to decide for.
+    """
+    work = edition.work
+    holders = [
+        RightsHolder(author.name, "author", author.death_year, work.first_published) for author in work.authors.all()
+    ]
+    holders += [
+        RightsHolder(person.name, person.role, person.death_year, edition.year) for person in edition.contributors.all()
+    ]
+    licence = edition.get_licence_display() if edition.licence else ""
+    for country in COUNTRIES:
+        result = assess(holders, open_licence=licence, country=country, on=on)
+        RightsStatus.objects.update_or_create(
+            edition=edition,
+            country=country,
+            defaults={"status": result.status, "reason": result.reason, "calculated_on": on},
+        )
+
+
+def refresh_work(work: Work, on: date) -> None:
+    """Bring everything computed from a work up to date.
+
+    Call it after any change to the work, its authors, its editions or their
+    contributors: a corrected year of death must change the rights at once.
+
+    Args:
+        work: The work, already saved.
+        on: The date to decide the rights for.
+    """
+    index_work(work)
+    for edition in work.editions.all():
+        update_rights(edition, on)
