@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 from django.urls import reverse
 
-from catalog.models import TakedownRequest, Work
+from catalog.models import Rights, TakedownRequest, Work
 from tests.catalog.factories import make_author, make_edition
 
 if TYPE_CHECKING:
@@ -113,3 +113,14 @@ def test_editions_saved_in_the_admin_are_searchable(admin_client: Client) -> Non
     assert admin_client.post(reverse("admin:catalog_edition_change", args=[edition.pk]), data).status_code == 302
     edition.work.refresh_from_db()
     assert "emma" in edition.work.search_text
+
+
+def test_correcting_a_death_year_changes_the_rights_at_once(admin_client: Client) -> None:
+    """A wrong year must not leave a protected book downloadable."""
+    author = make_author("Ana Ruiz", 1900)
+    edition = make_edition("A Book", author=author)
+    data = {"name": "Ana Ruiz", "sort_name": "Ruiz, Ana", "death_year": 1990}
+
+    assert admin_client.post(reverse("admin:catalog_author_change", args=[author.pk]), data).status_code == 302
+
+    assert edition.rights.get(country="ES").status == Rights.COPYRIGHTED

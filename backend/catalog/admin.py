@@ -8,7 +8,7 @@ from django.contrib import admin
 from django.utils import timezone
 
 from catalog.models import Author, Contributor, Edition, File, RightsStatus, Source, TakedownRequest, Work
-from catalog.services import index_work
+from catalog.services import refresh_work
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -38,10 +38,10 @@ class AuthorAdmin(admin.ModelAdmin[Author]):
     search_fields = ("name", "sort_name")
 
     def save_model(self, request: HttpRequest, obj: Author, form: ModelForm[Author], change: bool) -> None:  # noqa: FBT001 - Django's signature
-        """Save the author and refresh the works found by that name."""
+        """Save the author and refresh the rights and the index of the works."""
         super().save_model(request, obj, form, change)
         for work in obj.works.all():
-            index_work(work)
+            refresh_work(work, timezone.localdate())
 
 
 class EditionInline(admin.TabularInline[Edition, Work]):
@@ -71,9 +71,9 @@ class WorkAdmin(admin.ModelAdmin[Work]):
         formsets: list[BaseInlineFormSet[Any, Work, Any]],
         change: bool,  # noqa: FBT001 - Django's signature
     ) -> None:
-        """Save the authors and editions, then refresh the search text."""
+        """Save the authors and editions, then refresh the rights and the index."""
         super().save_related(request, form, formsets, change)
-        index_work(form.instance)
+        refresh_work(form.instance, timezone.localdate())
 
 
 @admin.register(Source)
@@ -115,10 +115,16 @@ class EditionAdmin(admin.ModelAdmin[Edition]):
     inlines = (ContributorInline, RightsStatusInline)
     actions = (hide, unhide)
 
-    def save_model(self, request: HttpRequest, obj: Edition, form: ModelForm[Edition], change: bool) -> None:  # noqa: FBT001 - Django's signature
-        """Save the edition and refresh the search text of its work."""
-        super().save_model(request, obj, form, change)
-        index_work(obj.work)
+    def save_related(
+        self,
+        request: HttpRequest,
+        form: ModelForm[Edition],
+        formsets: list[BaseInlineFormSet[Any, Edition, Any]],
+        change: bool,  # noqa: FBT001 - Django's signature
+    ) -> None:
+        """Save the contributors, then refresh the rights and the index."""
+        super().save_related(request, form, formsets, change)
+        refresh_work(form.instance.work, timezone.localdate())
 
 
 @admin.register(File)
