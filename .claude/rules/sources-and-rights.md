@@ -67,6 +67,8 @@ criminal liability (Spanish Criminal Code, art. 270.2). When in doubt, choose th
 
 - A takedown request must be able to hide a work, an edition or a file immediately, for every country, without a
   deploy. Hidden items never reach search results or downloads.
+- Anybody can report a problem from the page of a book, without an account. A report asks for nothing personal except an
+  optional email address, and is never tied to the session of a reader.
 - Hiding a file hides its conversions. A conversion points straight at its original, in the same edition: code that
   creates files calls `File.clean()`, which checks it.
 - Queries for readers start from `visible_works`, `visible_editions` or `downloadable_files` (`catalog/search.py`).

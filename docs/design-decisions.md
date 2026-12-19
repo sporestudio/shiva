@@ -146,3 +146,28 @@ a GeoIP database of our own would need updates and a licence.
 
 **Given up:** the API trusts the header, so it must only be reachable through a proxy that overwrites it. Visitors
 behind a VPN get the country of the VPN.
+
+## 14. One table for the personal library
+
+**Decision:** the three shelves (downloaded, to read, alerts) are rows of one `LibraryEntry` table, at most one per
+reader, book and shelf. A download by a signed-in reader adds the book to its shelf with the format, and takes it off
+the other two. The entries point at the work, not at the edition or the file, and are not in the admin site.
+
+**Why:** the shelves only differ in their name and in the format of a download, so one table keeps the page to one
+query. The availability is computed when the page is read, so a takedown or a change of rights shows at once. What
+somebody reads is personal: nobody but the reader has a reason to browse it, and it is deleted with the account.
+
+**Given up:** the history of downloads. Only the last format and date of each book are kept.
+
+## 15. Reports without an account, limited by address
+
+**Decision:** "Report a problem" is a form open to everybody. It asks for a reason, an explanation and an optional
+email address, and creates a `TakedownRequest` for the admin site, where one action accepts it and hides the book. The
+session is ignored. Each address can send 20 reports an hour.
+
+**Why:** a rights holder must reach us without giving us an account, and the less we ask, the less we have to protect.
+An open form attracts spam: the limit contains it without a captcha, which would send data about visitors to a third
+party and get in the way of screen readers.
+
+**Given up:** hiding a book as soon as it is reported. It would be faster, but anybody could empty the catalog. The
+address of the visitor stays in the cache for an hour to count the reports, and is never stored with them.

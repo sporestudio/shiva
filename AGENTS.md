@@ -31,9 +31,9 @@ An optional account keeps a personal library (downloaded, to read, alerts) and p
 download only, with no built-in reader. The full product brief, with screens and copy, is in
 [`docs/brief.md`](docs/brief.md).
 
-**Current status:** the project skeleton is in place (backend, web, services, tooling). The next step is the data
-model. Steps and open items are tracked in [`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up
-to date when the status changes.
+**Current status:** every screen of the first version works with a sample catalog: search, books, downloads, accounts,
+library and reports. The next step is the Project Gutenberg connector. Steps and open items are tracked in
+[`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up to date when the status changes.
 
 ## Legal ground rules
 

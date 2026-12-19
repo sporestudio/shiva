@@ -2,9 +2,9 @@
 
 ## Status
 
-The project skeleton exists: Django backend with the four apps and the email-based user model, Next.js web app with
-the design tokens and fonts, PostgreSQL and Redis in Docker Compose, the typed API contract, linting, tests and the
-Claude Code setup. No catalog data yet.
+The site works from end to end with a small sample catalog (`make seed`): search, book pages with downloads computed
+per country, accounts, the personal library and the reports of problems. There is no real catalog data yet: the next
+step is the Project Gutenberg connector (step 3).
 
 ## First version (`v0.1.0`)
 
@@ -16,8 +16,10 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 3. [ ] Project Gutenberg connector from the offline catalog, with an ingest task.
 4. [x] Rights calculation per country, starting with Spain.
 5. [x] Search endpoint with trigrams and filters ([design decision 12](design-decisions.md#12-search-with-trigrams-over-one-normalised-column)).
-6. [ ] Web: header and the Home, Results and Book screens.
-7. [ ] Accounts and the personal library.
+6. [x] Web: header and the Home, Results and Book screens, with the form to report a problem
+   ([design decision 15](design-decisions.md#15-reports-without-an-account-limited-by-address)).
+7. [x] Accounts and the personal library ([design decision 14](design-decisions.md#14-one-table-for-the-personal-library)).
+   The alerts are kept; the emails are a [story of their own](https://github.com/sporestudio/shiva/issues/16).
 8. [ ] Format conversion with Calibre (see [design decision 11](design-decisions.md#11-format-conversion-deferred-mobi-out-of-the-first-version-proposed)).
 
 ## Known gaps
@@ -33,8 +35,9 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   choose a country.
 - The terms and the privacy policy do not exist yet. Joining already asks to accept them and stores when
   (`User.terms_accepted_at`), so nobody may join in production before they are published and linked from the form.
-- Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in are counted by each process,
-  and for all visitors together.
+- Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in and on reports are
+  counted by each process, and for all visitors together.
+- Somebody has to look at the reports in the admin site every day: nothing announces a new one yet.
 - Run Django's `clearsessions` every day: expired sessions stay in the database until then.
 - Questions for a lawyer, found in the review of the rights engine:
   - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
