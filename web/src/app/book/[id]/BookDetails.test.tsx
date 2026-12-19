@@ -20,6 +20,10 @@ describe("BookDetails", () => {
     expect(screen.getByRole("link", { name: "Download EPUB free" })).toBeInTheDocument();
     expect(screen.getByText("Jane Austen died in 1817.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Project Gutenberg" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a problem" })).toHaveAttribute(
+      "href",
+      "/book/1/report",
+    );
     expect(screen.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
       "href",
       "https://creativecommons.org/licenses/by/4.0/",
@@ -40,6 +44,7 @@ describe("BookDetails", () => {
     expect(screen.queryByRole("link", { name: /Download/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Find a library" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Find a bookshop" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a problem" })).toBeInTheDocument();
     expect(screen.queryByText(/Meanwhile/)).not.toBeInTheDocument();
   });
 

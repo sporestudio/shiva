@@ -20,6 +20,14 @@ const NO_DOWNLOAD: Record<Edition["rights"], string> = {
   free: "This book is free in your country, but we do not have a file of it yet.",
 };
 
+function ReportLink({ bookId }: { bookId: number }) {
+  return (
+    <Link href={`/book/${bookId}/report`} className={buttons.text}>
+      Report a problem
+    </Link>
+  );
+}
+
 interface Props {
   book: Book;
   /** The edition on show. A work with every edition hidden has none. */
@@ -92,6 +100,7 @@ export function BookDetails({ book, edition, reader }: Props) {
                     </>
                   )}
                 </p>
+                <ReportLink bookId={book.id} />
               </section>
             </div>
           </>
@@ -102,6 +111,7 @@ export function BookDetails({ book, edition, reader }: Props) {
             </p>
             <WaysToGetIt book={book} reader={reader} />
             <RelatedBooks book={book} />
+            <ReportLink bookId={book.id} />
           </>
         )}
       </div>
