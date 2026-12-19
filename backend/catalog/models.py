@@ -80,6 +80,7 @@ class Author(models.Model):
         """Ordered as in an index."""
 
         ordering: ClassVar[list[str]] = ["sort_name"]
+        indexes: ClassVar[list[models.Index]] = [models.Index(fields=["sort_name"], name="author_sort_name")]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(
                 condition=Q(birth_year__isnull=True)
@@ -146,6 +147,32 @@ class Source(models.Model):
         return self.name
 
 
+class AuthorIdentity(models.Model):
+    """An author in a source, with the years that the source last stated.
+
+    Keeping them apart from the author tells a change of the source from a
+    correction made here.
+    """
+
+    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name="identities")
+    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="+")
+    identifier = models.CharField(max_length=200)
+    birth_year = models.SmallIntegerField(null=True, blank=True)
+    death_year = models.SmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        """An identifier of a source is one author."""
+
+        verbose_name_plural = "author identities"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["source", "identifier"], name="author_unique_in_source"),
+        ]
+
+    def __str__(self) -> str:
+        """Return the source and the identifier."""
+        return f"{self.source} {self.identifier}"
+
+
 class Edition(Hideable):
     """One published text of a work, as a source describes it."""
 
@@ -161,6 +188,13 @@ class Edition(Hideable):
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="editions")
     source_identifier = models.CharField(max_length=200, help_text="Identifier of the edition in the source.")
     source_url = models.URLField("page in the source", blank=True)
+    source_record = models.JSONField(
+        default=dict, editable=False, help_text="What the source said the last time, to apply only what it changes."
+    )
+    source_downloads = models.PositiveIntegerField(
+        default=0, editable=False, help_text="Recent downloads in the source: the most read are copied first."
+    )
+    files_checked_at = models.DateTimeField(null=True, editable=False, help_text="When its files were last asked for.")
 
     class Meta:
         """A source record maps to exactly one edition, so ingest can upsert."""

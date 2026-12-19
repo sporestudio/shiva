@@ -17,11 +17,12 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 
 from catalog.models import Author, Contributor, Edition, File, FileFormat, Source, Work
-from catalog.services import refresh_work
+from catalog.services import index_work, refresh_work
 
 if TYPE_CHECKING:
     from datetime import date
 
+SLUG = "development-sample"
 NOTICE = "This is a sample file for development. It does not contain the book."
 
 
@@ -201,7 +202,7 @@ def load_sample(on: date) -> int:
         The number of works in the sample.
     """
     source, _ = Source.objects.update_or_create(
-        slug="development-sample",
+        slug=SLUG,
         defaults={
             "name": "Development sample",
             "homepage": "https://github.com/sporestudio/shiva",
@@ -233,6 +234,27 @@ def load_sample(on: date) -> int:
             load_edition(work, details, source, f"{item.title}:{number}")
         refresh_work(work, on)
     return len(WORKS)
+
+
+@transaction.atomic
+def remove_sample() -> int:
+    """Delete the sample, with its files and its places in the libraries.
+
+    A work that a real source also has stays, with its real editions.
+
+    Returns:
+        The number of works deleted.
+    """
+    editions = Edition.objects.filter(source__slug=SLUG)
+    for file in File.objects.filter(edition__in=editions):
+        file.content.delete(save=False)
+    works = list(editions.values_list("work", flat=True).distinct())
+    editions.delete()
+    Source.objects.filter(slug=SLUG).delete()
+    _, deleted = Work.objects.filter(pk__in=works, editions=None).delete()
+    for work in Work.objects.filter(pk__in=works):
+        index_work(work)
+    return deleted.get("catalog.Work", 0)
 
 
 def load_edition(work: Work, details: SampleEdition, source: Source, identifier: str) -> None:

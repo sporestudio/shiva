@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from catalog.models import RightsStatus, TakedownRequest
+from django.db.models import Exists, OuterRef, Q
+
+from catalog.models import Edition, RightsStatus, TakedownRequest
 from catalog.rights import COUNTRIES, RightsHolder, assess
 from catalog.text import normalize
 
 if TYPE_CHECKING:
     from datetime import date
 
-    from catalog.models import Edition, Work
+    from catalog.models import Work
 
 
 def index_work(work: Work) -> None:
@@ -71,6 +73,30 @@ def refresh_work(work: Work, on: date) -> None:
     index_work(work)
     for edition in work.editions.all():
         update_rights(edition, on)
+
+
+def refresh_outdated_rights(on: date) -> int:
+    """Compute again the rights that were decided in another year.
+
+    Copyright ends on 1 January, so one pass a year is enough. It also covers
+    the editions without a status in a country, after adding its table.
+
+    Args:
+        on: The date to decide for.
+
+    Returns:
+        How many editions were computed.
+    """
+    outdated = Q()
+    for country in COUNTRIES:
+        of_this_year = RightsStatus.objects.filter(edition=OuterRef("pk"), country=country, calculated_on__year=on.year)
+        outdated |= Q(~Exists(of_this_year))
+    editions = Edition.objects.filter(outdated).defer("source_record").select_related("work")
+    total = 0
+    for edition in editions.prefetch_related("work__authors", "contributors").iterator(chunk_size=500):
+        update_rights(edition, on)
+        total += 1
+    return total
 
 
 def report_problem(work: Work, reason: TakedownRequest.Reason, message: str, contact_email: str = "") -> None:
