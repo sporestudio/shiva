@@ -6,9 +6,9 @@ import type { paths } from "./schema";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 const sendCsrfToken: Middleware = {
-  onRequest({ request }) {
+  async onRequest({ request }) {
     if (!SAFE_METHODS.has(request.method)) {
-      request.headers.set("X-CSRFToken", csrfToken());
+      request.headers.set("X-CSRFToken", await csrfToken());
     }
     return request;
   },

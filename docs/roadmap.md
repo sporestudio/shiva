@@ -31,6 +31,11 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 
 - The backend must only be reachable through the proxy that sets `COUNTRY_HEADER`: whoever reaches it directly can
   choose a country.
+- The terms and the privacy policy do not exist yet. Joining already asks to accept them and stores when
+  (`User.terms_accepted_at`), so nobody may join in production before they are published and linked from the form.
+- Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in are counted by each process,
+  and for all visitors together.
+- Run Django's `clearsessions` every day: expired sessions stay in the database until then.
 - Questions for a lawyer, found in the review of the rights engine:
   - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
     of death.

@@ -9,10 +9,12 @@ from __future__ import annotations
 from django.http import HttpRequest
 from ninja import NinjaAPI, Schema
 
+from accounts.api import router as accounts_router
 from catalog.api import router as catalog_router
 
 api = NinjaAPI(title="La planta de Shiva API", version="0.1.0", urls_namespace="api")
 api.add_router("", catalog_router)
+api.add_router("", accounts_router)
 
 
 class HealthOut(Schema):

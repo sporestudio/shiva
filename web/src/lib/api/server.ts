@@ -4,7 +4,7 @@ import createClient from "openapi-fetch";
 import type { paths } from "./schema";
 
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:8000";
-const SESSION_COOKIE = "sessionid";
+export const SESSION_COOKIE = "sessionid";
 
 /**
  * Typed client for the backend API, for server components.

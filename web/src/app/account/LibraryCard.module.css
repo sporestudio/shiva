@@ -1,0 +1,108 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 44px 72px;
+}
+
+.benefits {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.title {
+  margin: 18px 0 14px;
+  font-size: clamp(38px, 4.6vw, 56px);
+  text-wrap: balance;
+}
+
+.benefits p {
+  margin: 0 0 14px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.list li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.forms {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 26px;
+  border: 1px solid var(--primary);
+}
+
+.mode {
+  min-height: 50px;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.mode[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--paper);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inlineButton {
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--touch-target);
+}
+
+.terms input {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+.notice {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--notice);
+}
+
+.submit {
+  width: 100%;
+  min-height: 56px;
+  font-size: 19px;
+}
+
+/* A flex basis wider than a phone would push the form out of the card. */
+@media (max-width: 640px) {
+  .benefits,
+  .forms {
+    flex-basis: 100%;
+  }
+}

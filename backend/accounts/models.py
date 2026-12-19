@@ -7,6 +7,8 @@ from typing import Any, ClassVar
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
+from catalog.models import FileFormat
+
 
 class UserManager(BaseUserManager["User"]):
     """Create users identified by email instead of username."""
@@ -56,6 +58,10 @@ class User(AbstractUser):
 
     username = None  # type: ignore[assignment]  # removed on purpose: email is the identifier
     email = models.EmailField("email address", unique=True)
+    preferred_format = models.CharField(max_length=10, choices=FileFormat, default=FileFormat.EPUB)
+    book_language = models.CharField(max_length=3, blank=True, help_text="Language code. Empty means any language.")
+    email_alerts = models.BooleanField(default=True, help_text="Only when a book the reader follows becomes free.")
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []

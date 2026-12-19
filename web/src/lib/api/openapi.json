@@ -213,6 +213,91 @@
           "catalog"
         ]
       }
+    },
+    "/api/account": {
+      "get": {
+        "operationId": "accounts_api_get_account",
+        "summary": "The signed-in reader",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return the account, or 401 when nobody is signed in.\n\nReturns:\n    The email address and the preferences.",
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "accounts_api_delete_account",
+        "summary": "Delete the account and its data",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Delete the reader and everything that belongs to them, at once.\n\nReturns:\n    Nothing: the session is closed too.",
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/account/preferences": {
+      "put": {
+        "operationId": "accounts_api_update_preferences",
+        "summary": "Change the preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace the preferences of the reader.\n\nReturns:\n    The account after the change.",
+        "tags": [
+          "account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -663,6 +748,66 @@
         ],
         "title": "SourceOut",
         "type": "object"
+      },
+      "AccountOut": {
+        "description": "The account of the signed-in reader.",
+        "properties": {
+          "preferred_format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "book_language": {
+            "pattern": "^([a-z]{2,3})?$",
+            "title": "Book Language",
+            "type": "string"
+          },
+          "email_alerts": {
+            "title": "Email Alerts",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferred_format",
+          "book_language",
+          "email_alerts",
+          "email"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "Preferences": {
+        "description": "What the reader can change. An empty language means any language.",
+        "properties": {
+          "preferred_format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "book_language": {
+            "pattern": "^([a-z]{2,3})?$",
+            "title": "Book Language",
+            "type": "string"
+          },
+          "email_alerts": {
+            "title": "Email Alerts",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "preferred_format",
+          "book_language",
+          "email_alerts"
+        ],
+        "title": "Preferences",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "SessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
       }
     }
   },

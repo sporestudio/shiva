@@ -9,19 +9,15 @@ from django.db.models import Count, Q
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.views.decorators.cache import cache_control
 from ninja import Query, Router, Schema
-from ninja.decorators import decorate_view
 from pydantic import Field
 
 from catalog.country import visitor_country
 from catalog.models import ContributorRole, FileFormat, Rights, Work
 from catalog.search import Filters, downloadable_files, search, visible_editions, visible_works, with_details
+from config.http import not_shared
 
 router = Router(tags=["catalog"])
-
-# The answers depend on the country: no shared cache may keep them.
-not_shared = decorate_view(cache_control(private=True, no_store=True))
 
 PAGE_SIZE = 20
 FEATURED_LIMIT = 6
