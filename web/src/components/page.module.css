@@ -1,0 +1,18 @@
+/* The frame every inner page shares. */
+.main {
+  max-width: var(--container);
+  min-height: 60vh;
+  margin: 0 auto;
+  padding: 56px var(--gutter) 92px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: var(--h1);
+  overflow-wrap: break-word;
+}
+
+.loading {
+  color: var(--muted);
+  font-style: italic;
+}

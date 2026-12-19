@@ -1,0 +1,72 @@
+.header {
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--wall-pattern);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 36px;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 15px var(--gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: var(--brand-size);
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--paper);
+}
+
+.name,
+.slogan {
+  display: block;
+}
+
+.slogan {
+  margin-top: 3px;
+  color: var(--light-accent);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(15px, 2.3vw, 28px);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  border-bottom: 1px solid transparent;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.link:hover {
+  border-bottom-color: var(--border-strong);
+  color: var(--paper);
+}
+
+.link[aria-current="page"] {
+  border-bottom-color: var(--light-accent);
+}
+
+/* The default outline is too dark to be seen on this background. */
+.header :focus-visible {
+  outline-color: var(--light-accent);
+}
