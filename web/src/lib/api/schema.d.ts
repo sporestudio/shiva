@@ -164,6 +164,9 @@ export interface components {
     /**
      * BookSummary
      * @description A book in a list. Only ``free`` books can be downloaded.
+     *
+     *     ``licence`` is the open licence of the free edition, or an empty string
+     *     when the book is free because it is in the public domain.
      */
     BookSummary: {
       /** Id */
@@ -179,6 +182,8 @@ export interface components {
       availability: components["schemas"]["Rights"];
       /** Formats */
       formats: components["schemas"]["FileFormat"][];
+      /** Licence */
+      licence: string;
     };
     /**
      * Rights
@@ -222,6 +227,8 @@ export interface components {
       availability: components["schemas"]["Rights"];
       /** Formats */
       formats: components["schemas"]["FileFormat"][];
+      /** Licence */
+      licence: string;
       /** Synopsis */
       synopsis: string;
       /** Editions */

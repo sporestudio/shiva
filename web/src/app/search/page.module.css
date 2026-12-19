@@ -1,0 +1,30 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px 64px;
+}
+
+.results {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: var(--h2);
+  overflow-wrap: break-word;
+}
+
+.summary {
+  margin: 0 0 26px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* A flex basis wider than a phone would push the list out of the page. */
+@media (max-width: 640px) {
+  .results {
+    flex-basis: 100%;
+  }
+}

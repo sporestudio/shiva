@@ -39,7 +39,11 @@ class SearchIn(Schema):
 
 
 class BookSummary(Schema):
-    """A book in a list. Only ``free`` books can be downloaded."""
+    """A book in a list. Only ``free`` books can be downloaded.
+
+    ``licence`` is the open licence of the free edition, or an empty string
+    when the book is free because it is in the public domain.
+    """
 
     id: int
     title: str
@@ -48,6 +52,7 @@ class BookSummary(Schema):
     languages: list[str]
     availability: Rights
     formats: list[FileFormat]
+    licence: str
 
 
 class SearchOut(Schema):
@@ -144,6 +149,7 @@ def summary(work: Any) -> dict[str, Any]:  # noqa: ANN401 - carries the attribut
         "languages": list(dict.fromkeys(edition.language for edition in editions)),
         "availability": availability_of(editions),
         "formats": [value for value in FileFormat.values if value in formats],
+        "licence": next((edition.get_licence_display() for edition in editions if edition.free_files), ""),
     }
 
 

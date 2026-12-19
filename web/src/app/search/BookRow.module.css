@@ -1,0 +1,47 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 26px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.details {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.title a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.byline {
+  margin: 2px 0 6px;
+  font-style: italic;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.action {
+  flex: 0 0 164px;
+  min-height: 48px;
+  padding: 0 10px;
+}

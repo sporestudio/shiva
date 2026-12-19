@@ -92,6 +92,7 @@ def test_search_returns_one_record_per_work_with_totals(client: Client) -> None:
     assert sense["languages"] == ["en", "fr"]
     assert sense["formats"] == ["epub", "pdf"]
     assert sense["availability"] == "free"
+    assert sense["licence"] == ""
     assert sense["authors"] == ["Jane Austen"]
 
 
@@ -230,3 +231,17 @@ def test_without_a_country_nothing_is_free(client: Client, settings: Settings) -
     make_edition("Emma")
 
     assert titles(client, availability="free") == []
+
+
+def test_an_open_licence_is_named(client: Client) -> None:
+    """A licensed book is not in the public domain, and says so."""
+    edition = make_edition("Open Book")
+    edition.licence = "cc-by"
+    edition.licence_url = "https://creativecommons.org/licenses/by/4.0/"
+    edition.save()
+
+    [item] = search(client)["items"]
+    [shown] = client.get(f"/api/books/{edition.work.pk}").json()["editions"]
+
+    assert item["licence"] == "CC BY"
+    assert (shown["licence"], shown["licence_url"]) == ("CC BY", edition.licence_url)

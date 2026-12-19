@@ -10,6 +10,7 @@ export function bookSummary(changes: Partial<BookSummary> = {}): BookSummary {
     languages: ["en"],
     availability: "free",
     formats: ["epub", "pdf"],
+    licence: "",
     ...changes,
   };
 }
