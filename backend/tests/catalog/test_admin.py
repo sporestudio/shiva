@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -124,3 +125,46 @@ def test_correcting_a_death_year_changes_the_rights_at_once(admin_client: Client
     assert admin_client.post(reverse("admin:catalog_author_change", args=[author.pk]), data).status_code == 302
 
     assert edition.rights.get(country="ES").status == Rights.COPYRIGHTED
+
+
+@pytest.mark.parametrize("bulk", [True, False])
+def test_deleting_an_author_changes_the_rights_at_once(admin_client: Client, *, bulk: bool) -> None:
+    """Without an author nobody can say that the book is free."""
+    author = make_author("Ana Ruiz", 1900)
+    edition = make_edition("A Book", author=author)
+
+    if bulk:
+        data = {"action": "delete_selected", "_selected_action": [author.pk], "post": "yes"}
+        admin_client.post(reverse("admin:catalog_author_changelist"), data)
+    else:
+        admin_client.post(reverse("admin:catalog_author_delete", args=[author.pk]), {"post": "yes"})
+
+    assert edition.rights.get(country="ES").status == Rights.UNKNOWN
+    edition.work.refresh_from_db()
+    assert edition.work.search_text == "a book"
+
+
+def test_a_hidden_edition_is_not_found_by_its_title(admin_client: Client) -> None:
+    """The index follows the takedowns of editions."""
+    edition = make_edition("Sense and Sensibility")
+    french = make_edition("Raison et Sensibilité", work=edition.work, language="fr")
+
+    run_action(admin_client, "edition", "hide", french.pk)
+    edition.work.refresh_from_db()
+    assert "raison" not in edition.work.search_text
+
+    run_action(admin_client, "edition", "unhide", french.pk)
+    edition.work.refresh_from_db()
+    assert "raison" in edition.work.search_text
+
+
+def test_a_form_cannot_undo_a_takedown_or_accept_a_report(admin_client: Client) -> None:
+    """Hiding and accepting only happen through the actions, which do the work."""
+    edition = make_edition()
+    report = TakedownRequest.objects.create(work=edition.work, work_title="X", reason="other", message="Hm")
+
+    for name, pk in (("work", edition.work.pk), ("edition", edition.pk), ("file", edition.files.get().pk)):
+        page = admin_client.get(reverse(f"admin:catalog_{name}_change", args=[pk])).content.decode()
+        assert re.search(r'name="[^"]*hidden_at', page) is None
+    page = admin_client.get(reverse("admin:catalog_takedownrequest_change", args=[report.pk])).content.decode()
+    assert 'name="status"' not in page

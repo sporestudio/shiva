@@ -18,12 +18,12 @@ def index_work(work: Work) -> None:
     """Refresh the text a work is found by: its titles and its authors.
 
     Call it after changing a title, an edition or an author. It covers the
-    edition titles, so a translation is found by its own title.
+    edition titles, so a translation is found by its own title, unless a takedown hides it.
 
     Args:
         work: The work to index, already saved with its authors.
     """
-    titles = [work.title, *work.editions.order_by("id").values_list("title", flat=True)]
+    titles = [work.title, *work.editions.filter(hidden_at=None).order_by("id").values_list("title", flat=True)]
     names = work.authors.order_by("id").values_list("name", flat=True)
     parts = dict.fromkeys(normalize(part) for part in (*titles, *names))
     work.search_text = " ".join(part for part in parts if part)
@@ -46,9 +46,11 @@ def update_rights(edition: Edition, on: date) -> None:
     holders += [
         RightsHolder(person.name, person.role, person.death_year, edition.year) for person in edition.contributors.all()
     ]
+    # Without the original language nobody can tell, so a translator is needed.
+    is_translation = edition.language != work.original_language
     licence = edition.get_licence_display() if edition.licence else ""
     for country in COUNTRIES:
-        result = assess(holders, open_licence=licence, country=country, on=on)
+        result = assess(holders, is_translation=is_translation, open_licence=licence, country=country, on=on)
         RightsStatus.objects.update_or_create(
             edition=edition,
             country=country,

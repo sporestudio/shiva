@@ -9,7 +9,9 @@ from django.db.models import Count, Q
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.views.decorators.cache import cache_control
 from ninja import Query, Router, Schema
+from ninja.decorators import decorate_view
 from pydantic import Field
 
 from catalog.country import visitor_country
@@ -17,6 +19,9 @@ from catalog.models import ContributorRole, FileFormat, Rights, Work
 from catalog.search import Filters, downloadable_files, search, visible_editions, visible_works, with_details
 
 router = Router(tags=["catalog"])
+
+# The answers depend on the country: no shared cache may keep them.
+not_shared = decorate_view(cache_control(private=True, no_store=True))
 
 PAGE_SIZE = 20
 FEATURED_LIMIT = 6
@@ -90,6 +95,7 @@ class EditionOut(Schema):
     contributors: list[ContributorOut]
     source: SourceOut
     licence: str
+    licence_url: str
     rights: Rights
     reason: str
     files: list[FileOut]
@@ -160,6 +166,7 @@ def edition_out(edition: Any) -> dict[str, Any]:  # noqa: ANN401 - carries the a
         "contributors": [{"name": person.name, "role": person.role} for person in edition.contributors.all()],
         "source": {"name": edition.source.name, "url": edition.source_url or edition.source.homepage},
         "licence": edition.get_licence_display() if edition.licence else "",
+        "licence_url": edition.licence_url,
         "rights": status.status if status else Rights.UNKNOWN,
         "reason": status.reason if status else "We have not checked the rights of this edition in your country yet.",
         "files": [
@@ -176,6 +183,7 @@ def edition_out(edition: Any) -> dict[str, Any]:  # noqa: ANN401 - carries the a
 
 
 @router.get("/books", response=SearchOut, summary="Search the catalog")
+@not_shared
 def search_books(request: HttpRequest, params: Query[SearchIn]) -> dict[str, Any]:
     """Search by title or author, as seen from the visitor's country.
 
@@ -207,6 +215,7 @@ def search_books(request: HttpRequest, params: Query[SearchIn]) -> dict[str, Any
 
 
 @router.get("/books/featured", response=list[BookSummary], summary="Books for the home page")
+@not_shared
 def featured_books(request: HttpRequest) -> list[dict[str, Any]]:
     """List the books chosen for the home page that are free for the visitor.
 
@@ -219,6 +228,7 @@ def featured_books(request: HttpRequest) -> list[dict[str, Any]]:
 
 
 @router.get("/books/{int:book_id}", response=BookOut, summary="One book")
+@not_shared
 def get_book(request: HttpRequest, book_id: int) -> dict[str, Any]:
     """Return a book with its editions, its rights and its files.
 
@@ -242,6 +252,7 @@ def get_book(request: HttpRequest, book_id: int) -> dict[str, Any]:
 
 
 @router.get("/files/{int:file_id}/download", url_name="download_file", summary="Download a file")
+@not_shared
 def download_file(request: HttpRequest, file_id: int) -> FileResponse:
     """Send a file, after checking the rights in the visitor's country.
 
@@ -252,6 +263,4 @@ def download_file(request: HttpRequest, file_id: int) -> FileResponse:
         The file as an attachment, never stored by shared caches.
     """
     file = get_object_or_404(downloadable_files(visitor_country(request)), pk=file_id)
-    response = FileResponse(file.content.open("rb"), as_attachment=True, filename=f"{file.edition.title}.{file.format}")
-    response["Cache-Control"] = "private, no-store"
-    return response
+    return FileResponse(file.content.open("rb"), as_attachment=True, filename=f"{file.edition.title}.{file.format}")

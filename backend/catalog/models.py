@@ -11,6 +11,7 @@ from typing import ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -34,10 +35,14 @@ class Licence(models.TextChoices):
 
 
 class ContributorRole(models.TextChoices):
-    """Contributions to an edition that carry rights of their own."""
+    """Contributions to an edition that carry rights of their own.
+
+    ``OTHER`` covers introductions, notes and any other text of the edition.
+    """
 
     TRANSLATOR = "translator", "Translator"
     ILLUSTRATOR = "illustrator", "Illustrator"
+    OTHER = "contributor", "Contributor"
 
 
 class Rights(models.TextChoices):
@@ -152,6 +157,7 @@ class Edition(Hideable):
     licence = models.CharField(
         max_length=20, choices=Licence, blank=True, help_text="Only when the source states an open licence."
     )
+    licence_url = models.URLField(blank=True, help_text="The exact version of the licence, needed for attribution.")
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="editions")
     source_identifier = models.CharField(max_length=200, help_text="Identifier of the edition in the source.")
     source_url = models.URLField("page in the source", blank=True)
@@ -201,7 +207,7 @@ class File(Hideable):
     checksum = models.CharField("SHA-256", max_length=64)
     converted_from = models.ForeignKey(
         "self",
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         null=True,
         blank=True,
         related_name="conversions",
@@ -222,6 +228,24 @@ class File(Hideable):
     def __str__(self) -> str:
         """Return the edition and the format."""
         return f"{self.edition} {self.get_format_display()}"
+
+    def clean(self) -> None:
+        """Check that a conversion hangs directly from its original.
+
+        A takedown of the original hides its conversions, one level down and
+        within the edition; code that creates files has to call this.
+
+        Raises:
+            ValidationError: The original is a conversion or belongs to
+                another edition.
+        """
+        original = self.converted_from
+        if original is None:
+            return
+        if original.converted_from_id is not None:
+            raise ValidationError({"converted_from": "That file is itself a conversion: choose the original."})
+        if original.edition_id != self.edition_id:
+            raise ValidationError({"converted_from": "That file belongs to another edition."})
 
 
 class RightsStatus(models.Model):

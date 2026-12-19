@@ -53,7 +53,7 @@ def make_edition(  # noqa: PLR0913 - a builder: every argument is an optional de
         The edition, with its work indexed.
     """
     if work is None:
-        work = Work.objects.create(title=title, sort_title=title, first_published=1813)
+        work = Work.objects.create(title=title, sort_title=title, first_published=1813, original_language="en")
         work.authors.add(author or make_author())
     edition = Edition.objects.create(
         work=work, title=title, language=language, source=make_source(), source_identifier=str(next(identifiers))
