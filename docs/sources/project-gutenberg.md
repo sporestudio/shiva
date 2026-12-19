@@ -14,13 +14,15 @@ Checked on 2026-12-19 against its [robot policy](https://www.gutenberg.org/polic
 | Books | `<number>/pg<number>.epub`, in the same module, by rsync | Once per book, the most read first |
 
 Never the website: it "is intended for human users only" and blocks robots. The mirroring page names this rsync server,
-and asks to use rsync and not wget or cURL. rsync sends no User-Agent, so there is no contact to declare. Every run uses
-one connection.
+and asks to use rsync and not wget or cURL. rsync sends no User-Agent, so there is no contact to declare. It publishes no
+rate limit: we open one connection at a time, one for the catalog and one for every 50 books, 500 books a night.
 
 ## Terms
 
 - **Catalog:** "The catalog data are granted to the public domain."
 - **Copies:** "Project Gutenberg welcomes sites to mirror (copy) our collection."
+- **Notice:** section 1.E.1 of the licence asks to show a set text, with a link to the licence, next to every copy. The
+  book page does (`Source.notice`).
 - **Files:** only verbatim copies keep the name. We serve them as they come, with the licence that each one has inside.
 - **Money:** charging for the copies costs royalties and the trademark. Downloads are free, and ads are out (see the
   open questions of the [roadmap](../roadmap.md)).
@@ -34,9 +36,12 @@ one connection.
 - **The rights are ours to compute**, from the years of death of the authors and of everybody else in the record. An
   unknown role counts as a person with rights.
 - **The original language is inferred.** Gutenberg does not record it, and without it an edition is taken for a
-  translation. It is only set when the subjects place the book in a literature ("Spanish poetry") or its class is English
-  or American literature (PR, PS), the text is in that language, and nothing mentions a translator or a translation.
-  The rest stays `unknown` until an admin fills it in.
+  translation. It is only set when the subjects make the book a piece of a literature ("Spanish poetry"), or its only
+  literary class is English or American (PR, PS) and its subjects say fiction, poetry or drama; the text is in that
+  language; and nothing in the whole record speaks of a translation. Books about literature and modernised texts are
+  left out. The rest stays `unknown` until an admin fills it in.
+- **A sign of a translation** ("from the Russian of...", or a modernised old text) without a translator keeps the edition `unknown`, even if
+  another edition settles the original language of the work.
 - **The EPUB without images.** The illustrators are not always in the record: the most read edition of *Pride and
   Prejudice* has 24 MB of drawings by somebody it does not name.
 - **No synopsis.** The summaries of the catalog are generated automatically and nothing states their licence.
@@ -45,5 +50,13 @@ one connection.
 
 - The EPUB without images keeps the cover, whose artist may not be in the record. This is a question for the lawyer.
 - The years of death are the ones of the catalog. It marks doubtful years on its website, but not in this file.
-- A file corrected by Gutenberg after we copied it is not copied again.
-- A book that leaves the catalog is hidden on the next run, and only an admin can show it again.
+- A record may leave out a translator, or who wrote an introduction or the notes, and say nothing that gives it away.
+  When its texts do ("with an introduction by...") and no role names anybody, somebody unnamed keeps it `unknown`.
+- An author of the English class may have written in another language. Only the subjects would tell.
+- If an admin corrects the year of an author and Gutenberg has the same person under two identifiers, the books of the
+  other one keep its year.
+- A file that Gutenberg replaces after we copied it, perhaps because of its rights, is not copied again.
+- The same text published again with another title or volume is a new work, even if the first one was taken down.
+  With the same title, author and language, it is hidden like the first one until an admin shows it.
+- A book that leaves the catalog is hidden on the next run, like a takedown, and only an admin can show it again. If
+  more than one in a hundred of the visible ones are missing, the catalog is taken for a broken one and nothing is hidden.

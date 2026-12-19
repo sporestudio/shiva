@@ -186,8 +186,9 @@ Cyrillic, which the titles of a worldwide catalog need. One variable font replac
 
 **Decision:** a connector only turns a source into `Record` objects and fetches files; `ingest.loader` is the only code
 that writes them, and `catalog.rights` the only one that decides rights. The loader keeps what the source said the last
-time (`Edition.source_record`, `AuthorIdentity`) and applies only what the source has changed since. A book missing from
-the catalog of its source is hidden. Files are copied a few per night, the most read first, and only when the edition
+time (`Edition.source_record`, `AuthorIdentity`) and applies only what the source has changed since. What an admin
+changes is noted in `corrected_fields`, and no source writes it again. A book missing from the catalog of its source is
+hidden. Files are copied a few per night, the most read first, and only when the edition
 is free in some country.
 
 **Why:** another source, whatever its protocol, adds a connector and nothing else. Comparing with the previous record
@@ -197,6 +198,7 @@ free the book again tomorrow. A book is withdrawn, at times, because of its righ
 **Given up:** the original language is inferred only when the subjects settle it, so many free books stay `unknown`
 (*Don Quijote* among them). Wikidata could settle most of them. Editions are joined into one work only by the same title
 and authors: a translation with its own title is a work apart. Files corrected later by the source are not copied again.
+An admin form left open during the ingest saves its old values, as corrections.
 
 ## 18. Everything will run in containers
 

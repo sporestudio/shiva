@@ -51,6 +51,10 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   - Do posthumous first publications or recent typeset editions carry extra rights in Spain? The rules only use years
     of death.
   - When is a licence typed by the person who uploaded a file (Internet Archive) enough to call an edition free?
+  - Is it enough to infer the original language from the subjects of the Library of Congress, as the connector of Project
+    Gutenberg does, until a source states it?
+  - Should an author who died close to the limit need a margin? Project Gutenberg marks doubtful years on its website,
+    but not in its catalog.
   - Can we serve the covers inside the files of Project Gutenberg, when the record does not name the artist?
   - How long are the reports of readers kept, with their optional email address?
 - More questions for a lawyer, found in the review of the accounts and the reports:
