@@ -1,0 +1,55 @@
+.section {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 84px var(--gutter) 88px;
+}
+
+.title {
+  margin: 0 0 30px;
+  font-size: var(--h2);
+  text-align: center;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 11px 0;
+}
+
+.book {
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.author {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* The dotted line of a printed programme. */
+.leader {
+  flex: 1 1 10px;
+  border-bottom: 2px dotted var(--line);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .book {
+    flex-basis: 100%;
+  }
+}

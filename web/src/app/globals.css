@@ -60,6 +60,7 @@
   --leading-display: 1.04;
   --h1-home: clamp(46px, 6.6vw, 82px);
   --h1: clamp(42px, 5.4vw, 66px);
+  --h2: clamp(36px, 4.4vw, 52px);
   --brand-size: 30px;
 
   /* Layout and accessibility */
