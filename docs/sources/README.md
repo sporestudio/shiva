@@ -9,7 +9,7 @@ even as an intermediary. See [`.claude/rules/sources-and-rights.md`](../../.clau
 
 | Source | Access | Phase | Page |
 | --- | --- | --- | --- |
-| Project Gutenberg | Offline catalog (RDF/CSV), or a self-hosted Gutendex | 1 | To write before step 3 |
+| Project Gutenberg | Offline catalog (RDF) and files from a mirror, by rsync | 1 | [Built](project-gutenberg.md) |
 | Internet Archive | `advancedsearch.php` and `/metadata/{id}` | 1 | To write |
 | Open Library | Monthly dumps; `search.json` and covers within rate limits | 1 (records and covers) | To write |
 | DOAB | REST, OAI-PMH, dumps (CC0 metadata) | 2 | To write |
