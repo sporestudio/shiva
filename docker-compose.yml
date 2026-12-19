@@ -1,0 +1,36 @@
+---
+# Services for local development. The backend and the web app run on the
+# host (make backend / make web); only their dependencies run here.
+name: shiva
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shiva}
+      POSTGRES_USER: ${POSTGRES_USER:-shiva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shiva}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Since PostgreSQL 18 the image keeps its data in a versioned
+      # subdirectory (18/docker): mount the parent, not .../data.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8.6.10-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
