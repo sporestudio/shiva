@@ -50,6 +50,7 @@ Run `make help` for the full list.
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
 | Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
+| Check the stored files again, and hide the bad ones | `make recheck FILES=100` |
 | Stay connected to the IRC networks of the `.env` file | `make irc` |
 | Regenerate the API types for the web | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
@@ -68,6 +69,7 @@ different inside its network. `make site-stop` leaves PostgreSQL, Redis and the 
 | `migrate` | `shiva-backend` | One run before the others start |
 | `api` | `shiva-backend` | Any number |
 | `worker` | `shiva-backend` | Any number |
+| `inspector` | `shiva-backend` | One |
 | `scheduler` | `shiva-backend` | Exactly one |
 | `irc` (profile `irc`) | `shiva-backend` | Exactly one |
 | `web` | `shiva-web` | Any number |
@@ -76,8 +78,31 @@ different inside its network. `make site-stop` leaves PostgreSQL, Redis and the 
   web app answers `/health`, without asking the API.
 - **Logs:** `docker compose --profile site logs --follow`.
 - **IRC:** `docker compose --profile site --profile irc up --detach irc`, with the networks in `.env`.
-- **Management commands:** `docker compose --profile site exec api python manage.py <command>`.
+- **Management commands:** `docker compose --profile site exec worker python manage.py <command>`. The worker is the one
+  connected to the inspector.
 - **Python:** the image uses the last patch of 3.12, for its security fixes, and not the 3.12.7 of `.python-version`.
+
+## Checks of the files
+
+Every book waits in a quarantine until it passes these checks, in order
+([design decision 21](design-decisions.md#21-files-are-opened-in-a-container-without-network)):
+
+1. **The file** is an EPUB from its first byte to its last one, and has only texts, styles, pictures and fonts, each with
+   the content that its name says. Scripts, resources from outside, encryption and paths out of its folder are refused.
+2. **The book** has the number and the language of the record of the catalog.
+3. **VirusTotal**, with `VIRUSTOTAL_API_KEY` in `.env`: no antivirus program flags its SHA-256. A file that VirusTotal has
+   never seen passes.
+
+In containers, the `inspector` service does the first one. With `make ingest`, a process of your computer does. The reason
+of a refusal is in the admin site (Editions, "file problem"), and the file is asked for again after a month. Every night,
+the 100 files checked longest ago go through the same checks. One that does not pass is hidden, and is not fetched again:
+only an admin can show it. Read its "file problem" first: without one, a takedown hid it.
+
+**The public API of VirusTotal** (checked on 2026-12-20 in its
+[documentation](https://docs.virustotal.com/reference/public-vs-premium-api)) allows 4 requests a minute, so 100 books take
+25 minutes, and 500 a day. It "must not be used in commercial products or services", nor "in business workflows that do
+not contribute new files", and the site contributes none. It is fine to try it in development; decide whether it covers
+the public site before launch.
 
 ## Git workflow
 

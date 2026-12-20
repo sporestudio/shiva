@@ -11,11 +11,11 @@ Checked on 2026-12-19 against its [robot policy](https://www.gutenberg.org/polic
 | What | From where | How often |
 | --- | --- | --- |
 | Catalog | `feeds/rdf-files.tar.bz2`, in the `gutenberg-epub` module of `gutenberg.pglaf.org`, by rsync | Every night |
-| Books | `<number>/pg<number>.epub`, in the same module, by rsync | Once per book, the most read first |
+| Books | `<number>/pg<number>.epub`, in the same module, by rsync | Once per book, the most read first. One that does not pass the checks, again after a month |
 
 Never the website: it "is intended for human users only" and blocks robots. The mirroring page names this rsync server,
 and asks to use rsync and not wget or cURL. rsync sends no User-Agent, so there is no contact to declare. It publishes no
-rate limit: we open one connection at a time, one for the catalog and one for every 50 books, 500 books a night.
+rate limit: we open one connection at a time, one for the catalog and one for every 50 books, 400 books a night.
 
 ## Terms
 
@@ -44,6 +44,8 @@ rate limit: we open one connection at a time, one for the catalog and one for ev
   another edition settles the original language of the work.
 - **The EPUB without images.** The illustrators are not always in the record: the most read edition of *Pride and
   Prejudice* has 24 MB of drawings by somebody it does not name.
+- **Only what passes the checks** ([development](../development.md#checks-of-the-files)): the file has to say the number and
+  the language of the record, and have nothing that runs.
 - **No synopsis.** The summaries of the catalog are generated automatically and nothing states their licence.
 
 ## Known limits
