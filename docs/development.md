@@ -12,6 +12,7 @@ How to set up the project, the everyday commands, the Git workflow and the Claud
 | pnpm | 12.x | `packageManager` in `web/package.json` |
 | rsync | 3.x | Reads the mirror of Project Gutenberg |
 | Docker + Compose | 29 / 5.x | Runs PostgreSQL and Redis |
+| Docker Buildx | 0.17 or later | Only for `make site`, which builds the images. A package of its own in Arch Linux: `docker-buildx` |
 
 The author's shell exports `VIRTUAL_ENV` pointing at the pyenv interpreter. Poetry would then install into pyenv
 instead of `backend/.venv`, so the Makefile always runs it as `env -u VIRTUAL_ENV poetry`.
@@ -37,6 +38,7 @@ Run `make help` for the full list.
 | Install everything and the Git hooks | `make setup` |
 | Start everything | `make dev` |
 | Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
+| Build the images and run the whole site in containers / stop it | `make site` / `make site-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
@@ -47,6 +49,28 @@ Run `make help` for the full list.
 | Type-check backend and web | `make typecheck` |
 | Backend and web tests | `make test` |
 | Everything CI would run | `make check` |
+
+## Containers
+
+`make site` builds the images and runs the whole site from them, on the same ports as `make dev` and with the same
+database and books, so stop one before starting the other. Compose reads `.env` and replaces the addresses, which are
+different inside its network. `make site-stop` leaves PostgreSQL and Redis running.
+
+| Service | Image | Copies |
+| --- | --- | --- |
+| `migrate` | `shiva-backend` | One run before the others start |
+| `api` | `shiva-backend` | Any number |
+| `worker` | `shiva-backend` | Any number |
+| `scheduler` | `shiva-backend` | Exactly one |
+| `irc` (profile `irc`) | `shiva-backend` | Exactly one |
+| `web` | `shiva-web` | Any number |
+
+- **Health:** the API answers `/health/live` while its process works and `/health/ready` when the database answers too. The
+  web app answers `/health`, without asking the API.
+- **Logs:** `docker compose --profile site logs --follow`.
+- **IRC:** `docker compose --profile site --profile irc up --detach irc`, with the networks in `.env`.
+- **Management commands:** `docker compose --profile site exec api python manage.py <command>`.
+- **Python:** the image uses the last patch of 3.12, for its security fixes, and not the 3.12.7 of `.python-version`.
 
 ## Git workflow
 
@@ -68,10 +92,11 @@ Run `make help` for the full list.
 GitHub Actions runs on every PR and on `dev`. Both workflows are in [`.github/workflows/`](../.github/workflows/):
 
 - `check.yml`: the same steps as `make check`, with PostgreSQL and Redis as services, plus the production build of the
-  web app.
+  web app. Another job builds the images, runs the site from them with the settings of production and asks each part
+  for something.
 - `conventions.yml`: the PR title and every commit message follow Conventional Commits.
 
-Actions are pinned by commit SHA and Dependabot proposes the updates every week.
+Actions are pinned by commit SHA. Dependabot proposes their updates every week, and the ones of the images.
 
 ## Claude Code
 

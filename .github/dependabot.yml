@@ -1,6 +1,8 @@
 ---
-# Weekly PRs that bump the GitHub Actions used by the workflows. Commit
-# messages use the `ci` type, so they pass the conventions check.
+# Weekly PRs that bump the GitHub Actions used by the workflows and the images
+# of the containers. Commit messages use the `ci` and `chore` types, so they
+# pass the conventions check. New versions of Python, Node.js and PostgreSQL
+# need work of their own: only their patches arrive this way.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +13,27 @@ updates:
     labels: [ci]
     commit-message:
       prefix: ci
+  - package-ecosystem: docker
+    directories: [/backend, /web]
+    target-branch: dev
+    schedule:
+      interval: weekly
+    labels: [infra]
+    commit-message:
+      prefix: chore
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    labels: [infra]
+    commit-message:
+      prefix: chore
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

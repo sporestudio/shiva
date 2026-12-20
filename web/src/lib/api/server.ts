@@ -2,9 +2,9 @@ import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import createClient from "openapi-fetch";
 
+import { API_ORIGIN } from "./origin";
 import type { paths } from "./schema";
 
-const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:8000";
 export const SESSION_COOKIE = "sessionid";
 
 /** Says what is missing when nobody answers: "fetch failed" alone does not. */

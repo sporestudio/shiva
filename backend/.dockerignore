@@ -1,0 +1,13 @@
+# Only what runs goes into the image.
+.venv
+media
+staticfiles
+tests
+Dockerfile
+.dockerignore
+README.md
+**/__pycache__
+**/.*_cache
+.coverage
+coverage.xml
+.env*

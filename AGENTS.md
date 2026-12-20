@@ -32,8 +32,9 @@ download only, with no built-in reader. The full product brief, with screens and
 [`docs/brief.md`](docs/brief.md).
 
 **Current status:** every screen of the first version works with the real catalog of Project Gutenberg. There is no
-release until everything works. The next steps are more sources and the containers. Steps and open items are tracked
-in [`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up to date when the status changes.
+release until everything works. The site runs in containers (`make site`), but its books still live on a local disk. The
+next steps are their storage and more sources. Steps and open items are tracked in
+[`docs/roadmap.md`](docs/roadmap.md). Keep that page and this section up to date when the status changes.
 
 ## Legal ground rules
 
@@ -63,7 +64,7 @@ shiva/
 ├── .claude/                  # Claude Code: settings, hooks, agents, path-scoped rules
 ├── README.md                 # Public landing page
 ├── Makefile                  # Entry point for every common task
-├── docker-compose.yml        # PostgreSQL 18 and Redis 8 for development
+├── docker-compose.yml        # PostgreSQL 18 and Redis 8; with the profile `site`, the whole site
 ├── .env.example              # Every environment variable, with development values
 ├── ruff.toml                 # Python lint rules for the whole repository
 ├── .pre-commit-config.yaml   # Git hooks
@@ -71,7 +72,8 @@ shiva/
 ├── docs/                     # Documentation (index: docs/README.md)
 │   └── sources/              # One page per legal catalog, with its terms
 ├── backend/                  # Django 6.1 + Django Ninja (Poetry project, .venv inside)
-│   ├── config/               # settings, env readers, URLs, NinjaAPI, Celery app
+│   ├── Dockerfile            # One image for the API, the worker, the scheduler, the migrations and IRC
+│   ├── config/               # settings, env readers, URLs, NinjaAPI, Celery app, health checks, Gunicorn
 │   ├── catalog/              # works, editions, files, sources, rights per country
 │   ├── ingest/               # one connector per legal source + Celery tasks
 │   ├── irc_client/           # connections to IRC networks, and the events they bring
@@ -80,7 +82,9 @@ shiva/
 │   └── tests/                # pytest suite, mirroring the apps
 └── web/                      # Next.js 16 + TypeScript (pnpm)
     ├── AGENTS.md             # Written by Next.js: read it before touching web/
+    ├── Dockerfile            # The image of the web app
     └── src/
+        ├── proxy.ts          # Sends /api and /_allauth to the backend
         ├── app/              # App Router pages, layout, global tokens
         └── lib/api/          # Typed API client and generated OpenAPI types
 ```
@@ -96,6 +100,7 @@ needs before the story that needs them.
 | Django | 6.1 | With Django Ninja 1.8 (API) and django-allauth 65 headless (accounts) |
 | PostgreSQL | 18 | Only supported database; full-text search, `pg_trgm`, `unaccent` |
 | Celery / Redis | 5.7 / 8.6 | Nightly ingest, rights calculation, conversions |
+| Gunicorn / WhiteNoise | 27 / 6.12 | Only in containers: they serve the API and the styles of the admin site |
 | irc | 20.5 | Client of IRC; only `irc_client/connection.py` imports it |
 | Node.js / pnpm | 26 / 12 | |
 | Next.js / React | 16.5 / 19.3 | App Router, server rendering for book pages |
@@ -120,6 +125,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Install everything and the Git hooks | `make setup` |
 | Start everything: services, migrations, Django and Next.js | `make dev` |
 | Start only PostgreSQL and Redis | `make services` |
+| Build the images and run the whole site in containers / stop it | `make site` / `make site-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |

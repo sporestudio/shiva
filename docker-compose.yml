@@ -1,9 +1,115 @@
 ---
-# Services for local development. The backend and the web app run on the
-# host (make backend / make web); only their dependencies run here.
+# By default, only what the backend needs: PostgreSQL and Redis. In development
+# the backend and the web app run on the host (make backend / make web).
+#
+# With the profile "site" (make site), the whole site runs from its images, one
+# container per process, as in production. The profile "irc" adds the client of
+# IRC, which needs the networks in .env.
 name: shiva
 
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-backend: &backend
+  <<: *hardened
+  build: ./backend
+  image: shiva-backend
+  profiles: [site]
+  # The owner of the books in backend/media, which is shared with the host.
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  env_file: .env
+  environment: &backend-environment
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+    DJANGO_ALLOWED_HOSTS: api,localhost,127.0.0.1
+    WEB_ORIGIN: http://localhost:${WEB_PORT:-3001}
+  volumes:
+    - ./backend/media:/app/media
+  tmpfs: [/tmp]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
 services:
+  migrate:
+    <<: *backend
+    command: [python, manage.py, migrate]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+
+  worker:
+    <<: *backend
+    command: [celery, -A, config, worker, --loglevel=info]
+    environment:
+      <<: *backend-environment
+      # A stop gives the tasks some seconds, and puts back the ones that do not finish.
+      REMAP_SIGTERM: SIGQUIT
+    stop_grace_period: 30s
+    tmpfs: []
+    volumes:
+      - ./backend/media:/app/media
+      # On disk: the catalog of a source takes hundreds of megabytes.
+      - /tmp
+    healthcheck:
+      test: [CMD-SHELL, "celery -A config inspect ping --destination celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      start_interval: 5s
+
+  # Exactly one: two would start every task twice.
+  scheduler:
+    <<: *backend
+    command: [celery, -A, config, beat, --loglevel=info, --schedule=/tmp/schedule]
+
+  # Exactly one too, which a lock in PostgreSQL makes sure of.
+  irc:
+    <<: *backend
+    profiles: [irc]
+    command: [python, manage.py, run_irc]
+
+  web:
+    <<: *hardened
+    build: ./web
+    image: shiva-web
+    profiles: [site]
+    environment:
+      API_ORIGIN: http://api:8000
+      COUNTRY_HEADER: ${COUNTRY_HEADER:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3001}:3000"
+    tmpfs:
+      - /app/.next/cache:uid=1000,gid=1000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+
   postgres:
     image: postgres:18.7-alpine
     environment:

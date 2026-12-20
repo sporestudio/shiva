@@ -1,6 +1,7 @@
 ---
 # Runs the same checks as `make check`, plus the production build of the web
-# app. Actions are pinned by commit SHA; Dependabot bumps them.
+# app, and runs the site from its images. Actions are pinned by commit SHA;
+# Dependabot bumps them.
 name: Check
 
 "on":
@@ -84,3 +85,37 @@ jobs:
 
       - name: Build the web app
         run: pnpm -C web build
+
+  images:
+    name: Images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Configure the site as in production
+        run: |
+          sed -e 's/^DJANGO_DEBUG=.*/DJANGO_DEBUG=false/' \
+              -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" \
+              -e 's/^COUNTRY_HEADER=.*/COUNTRY_HEADER=CF-IPCountry/' \
+              .env.example > .env
+
+      - name: Build the images and start the site
+        run: make site
+
+      - name: Ask every part for something
+        run: |
+          get() { echo "GET $1"; curl --fail --silent --show-error --output /dev/null "$1"; }
+          get http://localhost:8000/health/ready
+          get http://localhost:8000/static/admin/css/base.css
+          get http://localhost:3001/
+          get "http://localhost:3001/api/books?q=quijote"
+          get http://localhost:3001/_allauth/browser/v1/config
+
+      - name: Check that no model lacks its migration
+        run: docker compose --profile site exec -T api python manage.py makemigrations --check --dry-run
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose --profile site logs --no-color

@@ -11,7 +11,7 @@ MANAGE  := cd backend && .venv/bin/python manage.py
 # has to know it, to trust its forms and to build the links of the emails.
 WEB_PORT ?= 3001
 
-.PHONY: help setup dev services services-stop backend web worker migrations migrate seed unseed ingest irc api-types lint typecheck test check
+.PHONY: help setup dev services services-stop site site-stop backend web worker migrations migrate seed unseed ingest irc api-types lint typecheck test check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -30,6 +30,16 @@ services: ## Start PostgreSQL and Redis and wait until they are healthy
 
 services-stop: ## Stop PostgreSQL and Redis (data is kept)
 	docker compose stop
+
+# The containers write the books as the user who runs them.
+site site-stop: export APP_UID := $(shell id -u)
+site site-stop: export APP_GID := $(shell id -g)
+site: ## Build the images and run the whole site in containers, on the same ports as make dev
+	@mkdir -p backend/media  # or Docker creates it, owned by root
+	docker compose --profile site up --build --detach --wait
+
+site-stop: ## Stop the containers of the site, and leave PostgreSQL and Redis
+	docker compose --profile site rm --stop --force migrate api worker scheduler web
 
 backend: ## Run the Django development server on :8000
 	cd backend && WEB_ORIGIN=http://localhost:$(WEB_PORT) .venv/bin/python manage.py runserver
