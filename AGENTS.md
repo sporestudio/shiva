@@ -68,7 +68,7 @@ shiva/
 ├── CODE_OF_CONDUCT.md        # Contributor Covenant 3.0
 ├── SECURITY.md               # How to report a vulnerability, and what is in scope
 ├── Makefile                  # Entry point for every common task
-├── docker-compose.yml        # PostgreSQL 18 and Redis 8; with the profile `site`, the whole site
+├── docker-compose.yml        # PostgreSQL 18, Redis 8 and a mailbox; with the profile `site`, the whole site
 ├── .env.example              # Every environment variable, with development values
 ├── ruff.toml                 # Python lint rules for the whole repository
 ├── .pre-commit-config.yaml   # Git hooks
@@ -128,7 +128,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 | --- | --- |
 | Install everything and the Git hooks | `make setup` |
 | Start everything: services, migrations, Django and Next.js | `make dev` |
-| Start only PostgreSQL and Redis | `make services` |
+| Start only PostgreSQL, Redis and the mailbox of development | `make services` |
 | Build the images and run the whole site in containers / stop it | `make site` / `make site-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |

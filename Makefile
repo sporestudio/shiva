@@ -25,10 +25,10 @@ setup: ## Create .env, install backend and web dependencies, install the Git hoo
 dev: services migrate ## Start everything: services, migrations, Django and Next.js (Ctrl+C stops the last two)
 	@$(MAKE) --no-print-directory -j2 backend web
 
-services: ## Start PostgreSQL and Redis and wait until they are healthy
+services: ## Start PostgreSQL, Redis and the mailbox, and wait until they are healthy
 	docker compose up -d --wait
 
-services-stop: ## Stop PostgreSQL and Redis (data is kept)
+services-stop: ## Stop PostgreSQL, Redis and the mailbox (the emails are lost, the data is kept)
 	docker compose stop
 
 # The containers write the books as the user who runs them.
@@ -38,7 +38,7 @@ site: ## Build the images and run the whole site in containers, on the same port
 	@mkdir -p backend/media  # or Docker creates it, owned by root
 	docker compose --profile site up --build --detach --wait
 
-site-stop: ## Stop the containers of the site, and leave PostgreSQL and Redis
+site-stop: ## Stop the containers of the site, and leave PostgreSQL, Redis and the mailbox
 	docker compose --profile site rm --stop --force migrate api worker scheduler web
 
 backend: ## Run the Django development server on :8000

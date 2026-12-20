@@ -113,6 +113,11 @@ jobs:
           get "http://localhost:3001/api/books?q=quijote"
           get http://localhost:3001/_allauth/browser/v1/config
 
+      - name: Send an email to the mailbox
+        run: |
+          docker compose --profile site exec -T api python manage.py sendtestemail reader@example.org
+          curl --fail --silent --show-error http://localhost:8025/api/v1/messages | jq --exit-status '.total == 1'
+
       - name: Check that no model lacks its migration
         run: docker compose --profile site exec -T api python manage.py makemigrations --check --dry-run
 

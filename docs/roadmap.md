@@ -47,6 +47,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   which the limits keep in the cache, and the downloads that a library records.
 - Delete the accounts whose email address is never confirmed, after some days: they may hold the address of somebody who
   did not ask for one. Nothing does it yet.
+- Choose the provider of email and set the `SMTP_*` variables and `DEFAULT_FROM_EMAIL`, with an address of a domain that
+  allows that server (SPF, DKIM).
 - Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in and on reports are
   counted by each process, and for all visitors together.
 - Somebody has to look at the reports in the admin site every day: nothing announces a new one yet.

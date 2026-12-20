@@ -11,7 +11,7 @@ How to set up the project, the everyday commands, the Git workflow and the Claud
 | Node.js | 26 | `web/.nvmrc` |
 | pnpm | 12.x | `packageManager` in `web/package.json` |
 | rsync | 3.x | Reads the mirror of Project Gutenberg |
-| Docker + Compose | 29 / 5.x | Runs PostgreSQL and Redis |
+| Docker + Compose | 29 / 5.x | Runs PostgreSQL, Redis and the mailbox |
 | Docker Buildx | 0.17 or later | Only for `make site`, which builds the images. A package of its own in Arch Linux: `docker-buildx` |
 
 The author's shell exports `VIRTUAL_ENV` pointing at the pyenv interpreter. Poetry would then install into pyenv
@@ -21,13 +21,20 @@ instead of `backend/.venv`, so the Makefile always runs it as `env -u VIRTUAL_EN
 
 ```sh
 make setup      # .env from .env.example, Poetry and pnpm installs, Git hooks
-make dev        # PostgreSQL and Redis in Docker, the migrations, Django and Next.js
+make dev        # PostgreSQL, Redis and the mailbox in Docker, the migrations, Django and Next.js
 make seed       # in another terminal: a small sample catalog, with made-up files
 ```
 
 The site is at <http://localhost:3001> and the API at <http://localhost:8000/api/docs>. The web app shows nothing without
 the API, so start both. For another port, use `make dev WEB_PORT=3005`: it also tells Django, which rejects the forms of
 any other origin.
+
+## Emails
+
+Accounts need a confirmed address, so joining sends an email. In development, and in `make site`, every email goes to a
+local mailbox ([Mailpit](https://mailpit.axllent.org/)) and never outside: read them at <http://localhost:8025>. They are
+lost when it stops. Production needs a real server in the `SMTP_*` variables of `.env.example`, and does not start without
+`SMTP_HOST`. To test it, run `python manage.py sendtestemail <address>`.
 
 ## Commands
 
@@ -37,7 +44,7 @@ Run `make help` for the full list.
 | --- | --- |
 | Install everything and the Git hooks | `make setup` |
 | Start everything | `make dev` |
-| Start / stop PostgreSQL and Redis | `make services` / `make services-stop` |
+| Start / stop PostgreSQL, Redis and the mailbox | `make services` / `make services-stop` |
 | Build the images and run the whole site in containers / stop it | `make site` / `make site-stop` |
 | Run Django / Next.js / a Celery worker | `make backend` / `make web` / `make worker` |
 | Create / apply migrations | `make migrations` / `make migrate` |
@@ -54,7 +61,7 @@ Run `make help` for the full list.
 
 `make site` builds the images and runs the whole site from them, on the same ports as `make dev` and with the same
 database and books, so stop one before starting the other. Compose reads `.env` and replaces the addresses, which are
-different inside its network. `make site-stop` leaves PostgreSQL and Redis running.
+different inside its network. `make site-stop` leaves PostgreSQL, Redis and the mailbox running.
 
 | Service | Image | Copies |
 | --- | --- | --- |
