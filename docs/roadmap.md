@@ -4,8 +4,9 @@
 
 The site works from end to end with the real catalog of Project Gutenberg (`make ingest`): search, book pages with
 downloads computed per country, accounts, the personal library and the reports of problems. There is no release until
-everything works. The next steps are more sources and the containers
-([issue 30](https://github.com/sporestudio/shiva/issues/30)).
+everything works. The site runs in containers ([design decision 18](design-decisions.md#18-everything-runs-in-containers)).
+The next steps are the storage of the books outside them ([issue 30](https://github.com/sporestudio/shiva/issues/30)) and
+more sources.
 
 ## First version (`v0.1.0`)
 
@@ -37,6 +38,7 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 
 ## Before launch
 
+- The proxy in front has to remove the header `x-middleware-rewrite`, which tells the internal address of the API.
 - The backend must only be reachable through the proxy that sets `COUNTRY_HEADER`: whoever reaches it directly can
   choose a country.
 - The terms and the privacy policy do not exist yet. Joining already asks to accept them and stores when

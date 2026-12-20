@@ -201,18 +201,29 @@ free the book again tomorrow. A book is withdrawn, at times, because of its righ
 and authors: a translation with its own title is a work apart. Files corrected later by the source are not copied again.
 An admin form left open during the ingest saves its old values, as corrections.
 
-## 18. Everything will run in containers
+## 18. Everything runs in containers
 
-**Decision:** the site is built to run in containers, declared with Terraform, and able to move to Kubernetes
-([issue 30](https://github.com/sporestudio/shiva/issues/30)). From now on, code must not depend on a single process or on
-a local disk: configuration comes from the environment, files go through Django's storage API, temporary files are
-deleted, locks live in PostgreSQL (`ingest.services.only_one`) and limits in Redis.
+**Decision:** the site runs in containers, to be declared with Terraform and able to move to Kubernetes
+([issue 30](https://github.com/sporestudio/shiva/issues/30)). Code must not depend on a single process or on a local disk:
+configuration comes from the environment, files go through Django's storage API, temporary files are deleted, locks live
+in PostgreSQL (`ingest.services.only_one`) and limits in Redis.
 
-**Why:** these habits cost little now and a rewrite later. The ingest already follows them: two workers cannot run it at
-the same time, and one that dies leaves nothing to clean up.
+There are two images. The one of the backend runs every process (API, worker, scheduler, migrations, IRC) with a
+different command. Both run without privileges on a read-only file system. The web app sends `/api` and `/_allauth` to
+the backend from `web/src/proxy.ts`, and not from the rewrites of `next.config.ts`, which are fixed when it is built: the
+same image serves in every environment.
 
-**Given up:** nothing yet. The images do not exist, and development still runs on the host. The image of the worker will
-need `rsync`.
+**Why:** these habits cost little now and a rewrite later. One image means that the API and the worker never run different
+code. `/health/live` does not ask the database: if it did, an outage of PostgreSQL would restart every copy of the API,
+which fixes nothing. On `SIGTERM`, the API finishes its requests; a worker gives its tasks 20 seconds and puts back in
+the queue the ones that do not finish, so every task must be safe to repeat.
+
+**Given up:** development still runs on the host, where it reloads faster, so `make site` is what tells whether the images
+work. WhiteNoise serves the styles of the admin site from the API, which is simpler than a web server of its own. The
+scheduler forgets when it last ran: a task whose time passes while it is stopped waits for the next night. Next.js adds
+the internal address of the API to its answers (`x-middleware-rewrite`): the proxy in front has to remove it. The books
+still live in a folder shared with the host, until [decision 10](#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)
+is built, so for now the site cannot spread over several machines.
 
 ## 19. IRC: one process, and events instead of the library
 
