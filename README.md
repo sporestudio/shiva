@@ -25,6 +25,11 @@ make ingest     # in another terminal, the first time: the catalog of Project Gu
 
 More in [development](docs/development.md). Documentation index: [docs/](docs/README.md).
 
+## Contributing
+
+Reports, ideas and code are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md). Everybody who takes part follows the
+[code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities in private, as the [security policy](SECURITY.md) says.
+
 ## Status
 
 Early development: see the [roadmap](docs/roadmap.md).
