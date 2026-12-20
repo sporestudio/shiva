@@ -64,6 +64,9 @@ shiva/
 ├── .claude/                  # Claude Code: settings, hooks, agents, path-scoped rules
 ├── README.md                 # Public landing page
 ├── LICENSE                   # GNU AGPL 3.0
+├── CONTRIBUTING.md           # How people outside the project take part
+├── CODE_OF_CONDUCT.md        # Contributor Covenant 3.0
+├── SECURITY.md               # How to report a vulnerability, and what is in scope
 ├── Makefile                  # Entry point for every common task
 ├── docker-compose.yml        # PostgreSQL 18 and Redis 8; with the profile `site`, the whole site
 ├── .env.example              # Every environment variable, with development values
@@ -172,6 +175,7 @@ Keep the docs in sync with the code, in the same branch as the change:
 | A technical choice with trade-offs | Add an entry to `docs/design-decisions.md` |
 | A version or the stack | `AGENTS.md` (Stack), `README.md`, `docs/development.md` if requirements change |
 | A make target or the setup | `docs/development.md` and the command table in this file |
+| The Git workflow or what a contribution needs | `docs/development.md` and `CONTRIBUTING.md` |
 | An environment variable | `.env.example` |
 | A source, or its terms | `docs/sources/<source>.md` and its row in `docs/sources/README.md` |
 | A rights rule or a country table | `.claude/rules/sources-and-rights.md` and the tests |
