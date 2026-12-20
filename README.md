@@ -28,3 +28,9 @@ More in [development](docs/development.md). Documentation index: [docs/](docs/RE
 ## Status
 
 Early development: see the [roadmap](docs/roadmap.md).
+
+## Licence
+
+The code is under the [GNU Affero General Public License 3.0](LICENSE): you may use, change and share it, and whoever
+runs a changed version as a website has to offer its source code to the people who use it. The books are not part of it:
+each one has its own rights.

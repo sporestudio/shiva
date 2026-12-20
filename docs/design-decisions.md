@@ -242,3 +242,15 @@ reactor, fails with text that is not UTF-8, and lets a carriage return start ano
 the ones waiting when a connection drops are lost. Handlers share the thread, so long work has to go to Celery. A
 network that does not answer holds the others for up to 10 seconds at each attempt. During a deploy, the new process
 fails until the old one leaves, and the platform has to start it again.
+
+## 20. The code is under the AGPL 3.0
+
+**Decision:** the code is published under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`).
+Contributions come under the same licence.
+
+**Why:** this is a website, and most free licences ask for nothing when a program is only run on a server. With the AGPL,
+whoever runs a changed version for the public has to offer its source code, so the improvements stay free. The licences
+of the libraries in use allow it.
+
+**Given up:** some companies do not use or contribute to AGPL code. The site has to offer its own source code too, with a
+link that does not exist yet. Once there is code of other people, another licence needs their permission.
