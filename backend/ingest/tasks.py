@@ -27,3 +27,19 @@ def ingest_gutenberg() -> dict[str, int]:
     except services.AlreadyRunningError:
         logger.info("Project Gutenberg is already being read.")
         return {}
+
+
+@shared_task(
+    autoretry_for=(SourceError,), retry_backoff=600, retry_backoff_max=3600, max_retries=3, time_limit=2 * 60 * 60
+)
+def recheck_files() -> dict[str, int]:
+    """Check again the files that were checked longest ago.
+
+    Returns:
+        What was done, in numbers; nothing when another run is at it.
+    """
+    try:
+        return services.recheck_files(settings.RECHECK_FILES_PER_RUN)
+    except services.AlreadyRunningError:
+        logger.info("Another process is fetching or checking files.")
+        return {}

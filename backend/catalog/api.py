@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from math import ceil
 from typing import Annotated, Any, Literal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import FileResponse, HttpRequest
+from django.http import FileResponse, Http404, HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from ninja import Query, Router, Schema, Status
@@ -22,6 +24,7 @@ from catalog.services import report_problem
 from config.http import not_shared
 from library.services import record_download
 
+logger = logging.getLogger(__name__)
 router = Router(tags=["catalog"])
 
 PAGE_SIZE = 20
@@ -334,8 +337,17 @@ def download_file(request: HttpRequest, file_id: int) -> FileResponse:
 
     Returns:
         The file as an attachment, never stored by shared caches.
+
+    Raises:
+        Http404: The file in the storage is not the one that was checked.
     """
     file = get_object_or_404(downloadable_files(visitor_country(request)), pk=file_id)
+    content = file.content.open("rb")
+    if hashlib.file_digest(content, "sha256").hexdigest() != file.checksum:
+        content.close()
+        logger.error("The file %s is not the one that was checked.", file.pk)
+        raise Http404
+    content.seek(0)
     if isinstance(request.user, User):
         record_download(request.user, file)
-    return FileResponse(file.content.open("rb"), as_attachment=True, filename=f"{file.edition.title}.{file.format}")
+    return FileResponse(content, as_attachment=True, filename=f"{file.edition.title}.{file.format}")

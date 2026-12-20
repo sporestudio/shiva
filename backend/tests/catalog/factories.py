@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import date
 from itertools import count
 from typing import TYPE_CHECKING
@@ -68,7 +69,7 @@ def make_edition(  # noqa: PLR0913 - a builder: every argument is an optional de
             format=file_format,
             content=ContentFile(b"book", name=f"{edition.pk}.{file_format}"),
             size=4,
-            checksum="0" * 64,
+            checksum=hashlib.sha256(b"book").hexdigest(),
         )
     index_work(work)
     return edition

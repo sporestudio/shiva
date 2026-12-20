@@ -80,7 +80,7 @@ def test_only_free_books_are_copied(client: Client, mirror: Mirror) -> None:
     """A protected book is listed, and its file is never asked for."""
     mirror.records[1] = rdf(1, "Why Men Fight", authors=[RUSSELL])
     mirror.records[2] = rdf(2, "Of Unknown Origin", classes=["DA"])
-    mirror.books |= {1: epub(), 2: epub()}
+    mirror.books |= {1: epub(number=1), 2: epub(number=2)}
 
     run()
 
@@ -93,7 +93,7 @@ def test_only_free_books_are_copied(client: Client, mirror: Mirror) -> None:
 def test_the_most_read_books_are_copied_first(mirror: Mirror) -> None:
     """Every night copies a few, so the order matters."""
     mirror.records[1] = rdf(1, "Persuasion", downloads=99)
-    mirror.books[1] = epub()
+    mirror.books[1] = epub(number=1)
 
     run(files=1)
 

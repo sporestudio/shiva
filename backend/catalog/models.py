@@ -218,6 +218,9 @@ class Edition(Hideable, Correctable):
         default=0, editable=False, help_text="Recent downloads in the source: the most read are copied first."
     )
     files_checked_at = models.DateTimeField(null=True, editable=False, help_text="When its files were last asked for.")
+    file_problem = models.CharField(
+        max_length=300, blank=True, editable=False, help_text="Why its last file was refused or hidden."
+    )
 
     class Meta:
         """A source record maps to exactly one edition, so ingest can upsert."""
@@ -262,6 +265,9 @@ class File(Hideable):
     content = models.FileField(upload_to="books/%Y/%m")
     size = models.PositiveBigIntegerField(help_text="In bytes.")
     checksum = models.CharField("SHA-256", max_length=64)
+    inspected_at = models.DateTimeField(
+        "last inspected", null=True, editable=False, help_text="When its content was last checked."
+    )
     converted_from = models.ForeignKey(
         "self",
         on_delete=models.CASCADE,

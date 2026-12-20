@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from http import HTTPStatus
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -274,3 +276,11 @@ def test_an_open_licence_is_named(client: Client) -> None:
 
     assert item["licence"] == "CC BY"
     assert (shown["licence"], shown["licence_url"]) == ("CC BY", edition.licence_url)
+
+
+def test_a_file_changed_in_the_storage_is_not_sent(client: Client) -> None:
+    """Readers only get the file that was checked."""
+    file = make_edition().files.get()
+    Path(file.content.path).write_bytes(b"evil")
+
+    assert client.get(f"/api/files/{file.pk}/download").status_code == HTTPStatus.NOT_FOUND

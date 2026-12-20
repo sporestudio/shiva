@@ -185,12 +185,18 @@ class RightsStatusInline(admin.TabularInline[RightsStatus, Edition]):
 class EditionAdmin(KeptAdmin[Edition], CorrectableAdmin[Edition]):
     """Admin for editions: contributors, rights and takedowns."""
 
-    list_display = ("title", "language", "source", "source_identifier", "hidden_at")
-    list_filter = ("source", "language", ("hidden_at", admin.EmptyFieldListFilter))
+    list_display = ("title", "language", "source", "source_identifier", "file_problem", "hidden_at")
+    list_filter = (
+        "source",
+        ("file_problem", admin.EmptyFieldListFilter),
+        ("hidden_at", admin.EmptyFieldListFilter),
+        "language",
+    )
     search_fields = ("title", "source_identifier", "work__title")
     autocomplete_fields = ("work",)
     inlines = (ContributorInline, RightsStatusInline)
-    readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
+    # Hidden through the actions, so an old form cannot undo a takedown.
+    readonly_fields = ("hidden_at", "file_problem", "files_checked_at")
     actions = (hide, unhide)
 
     def get_readonly_fields(self, request: HttpRequest, obj: Edition | None = None) -> tuple[str, ...]:
@@ -212,15 +218,31 @@ class EditionAdmin(KeptAdmin[Edition], CorrectableAdmin[Edition]):
 
 @admin.register(File)
 class FileAdmin(KeptAdmin[File]):
-    """Admin for files and their takedowns."""
+    """Admin for files and their takedowns.
 
-    list_display = ("edition", "format", "size", "converted_from", "hidden_at")
+    They cannot be added or replaced here: the only way in is through the
+    inspection.
+    """
+
+    list_display = ("edition", "format", "size", "converted_from", "inspected_at", "edition__file_problem", "hidden_at")
     list_filter = ("format", ("hidden_at", admin.EmptyFieldListFilter))
     list_select_related = ("edition", "converted_from__edition")
     search_fields = ("edition__title",)
-    autocomplete_fields = ("edition", "converted_from")
-    readonly_fields = ("hidden_at",)  # through the actions, so an old form cannot undo a takedown
+    readonly_fields = (
+        "edition",
+        "format",
+        "content",
+        "size",
+        "checksum",
+        "converted_from",
+        "inspected_at",
+        "hidden_at",
+    )
     actions = (hide, unhide)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:  # noqa: ARG002 - Django's signature
+        """Forbid adding."""
+        return False
 
 
 @admin.action(description="Accept, and hide the book now")

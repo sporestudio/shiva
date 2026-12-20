@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
+# The fake replaces it in the whole process, and the inspector needs the real one.
+real_run = subprocess.run
 AUSTEN = ("68", "Austen, Jane", 1775, 1817)
 
 HEADER = """<?xml version="1.0" encoding="utf-8"?>
@@ -67,13 +69,33 @@ def rdf(number: int, title: str = "Emma", **changes: Any) -> bytes:  # noqa: ANN
     return f'{HEADER}<pgterms:ebook rdf:about="ebooks/{number}">{"".join(parts)}</pgterms:ebook></rdf:RDF>'.encode()
 
 
-def epub(text: str = "It is a truth") -> bytes:
-    """Build an EPUB that passes the checks."""
+CONTAINER = """<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>
+  <rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"""
+
+
+def epub(
+    text: str = "It is a truth", number: int = 158, language: str = "en", files: dict[str, str | bytes] | None = None
+) -> bytes:
+    """Build an EPUB that passes the checks.
+
+    Args:
+        text: What the book says.
+        number: Its number in Project Gutenberg.
+        language: Its language.
+        files: More files, or others in place of the usual ones.
+    """
+    package = f"""<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata>
+      <dc:identifier>http://www.gutenberg.org/{number}</dc:identifier><dc:language>{language}</dc:language></metadata>
+      <manifest><item id="text" href="text.xhtml"/></manifest><spine><itemref idref="text"/></spine></package>"""
+    page = f"<html><body><p>{text}</p></body></html>"
+    entries: dict[str, str | bytes] = {"META-INF/container.xml": CONTAINER, "book.opf": package, "text.xhtml": page}
+    entries |= files or {}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as book:
         # Without a date of its own, two copies made in different seconds differ.
         book.writestr(zipfile.ZipInfo("mimetype"), "application/epub+zip")
-        book.writestr(zipfile.ZipInfo("text.xhtml"), text)
+        for name, content in entries.items():
+            book.writestr(zipfile.ZipInfo(name), content)
     return buffer.getvalue()
 
 
@@ -88,6 +110,8 @@ class Mirror:
 
     def run(self, command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:  # noqa: ANN401 - as subprocess.run
         """Write the files asked for, as rsync would."""
+        if command[0] != "rsync":
+            return real_run(command, **options)
         folder = Path(command[-1])
         if self.code:
             return subprocess.CompletedProcess(command, self.code, "", "rsync error: timeout")
