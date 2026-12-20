@@ -15,6 +15,7 @@ backend/
 ├── config/       # settings, env readers, root URLs, the NinjaAPI instance, the Celery app
 ├── catalog/      # works, editions, files, sources, rights status per country
 ├── ingest/       # one connector per legal source + Celery tasks (no models of its own yet)
+├── inspector/    # opens files nobody has checked: standard library only, no Django, no network
 ├── irc_client/   # connections to IRC networks; other apps hear about them with a handler in IRC_HANDLERS
 ├── accounts/     # the email-based User model and preferences
 ├── library/      # personal shelf: downloaded, to read, alerts

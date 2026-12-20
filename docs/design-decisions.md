@@ -254,3 +254,26 @@ of the libraries in use allow it.
 
 **Given up:** some companies do not use or contribute to AGPL code. The site has to offer its own source code too, with a
 link that does not exist yet. Once there is code of other people, another licence needs their permission.
+
+## 21. Files are opened in a container without network
+
+**Decision:** the worker fetches the files into a quarantine and never opens them. The `inspector` container reads them
+from a folder that it cannot write, and answers in another one. It has no network, no passwords and no books, inspects
+each file in a process with limits of memory and time, and ends after each batch, so Docker starts it clean. The worker
+treats its answer as untrusted too. Then it compares the metadata with the catalog, asks VirusTotal about the SHA-256, and
+only then stores the file. A download is refused when the file is not the one that was checked.
+
+**Why:** the danger of a file is in opening it, and the worker has the password of the database. Starting a new container
+for each file would need the socket of Docker in the worker, which is as good as being root in the host: worse than what
+it protects from. The rules are strict because the books of Project Gutenberg allow it: the 200 stored when this was
+written pass them all. The number of the book is compared and not the title, which is different in 19 of them.
+
+Only the sum goes to VirusTotal. Uploading the files would add nothing to the checks, and gives them to a third party.
+
+**Given up:** a file that VirusTotal has never seen passes, which says nothing about it. One false alarm of one
+antivirus is enough to refuse a book, and an admin who shows it again will see it hidden at its next check. Without an
+answer from VirusTotal, no more books are stored that night, and up to 50 that were fetched have to be fetched again.
+Its public API has [conditions](development.md#checks-of-the-files) that may ask for a paid key. PDF and MOBI files are
+only checked on the surface, because no source brings them yet. In development, `make ingest` opens the files in a
+process of the computer, with the limits but without the isolation. On Kubernetes, the inspector will be a container
+next to the worker. The sum of a file is computed at each download, which takes a moment for a large one.

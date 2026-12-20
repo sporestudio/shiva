@@ -50,6 +50,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 - Choose the provider of email and set the `SMTP_*` variables and `DEFAULT_FROM_EMAIL`, with an address of a domain that
   allows that server (SPF, DKIM). It receives the addresses of the readers: sign its data processing agreement, check
   where and for how long it keeps the data, and turn off the tracking of links, which carry the keys of the accounts.
+- Decide whether the site may use the public API of VirusTotal
+  ([its conditions](development.md#checks-of-the-files)), and only then set `VIRUSTOTAL_API_KEY` and `HTTP_CONTACT`.
 - Set `WEB_ORIGIN` to the public `https` address: the links of the emails start with it.
 - Notice when an email cannot be sent, without writing the address in the logs. Today the reader only sees an error.
 - Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in and on reports are

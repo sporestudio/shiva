@@ -68,18 +68,41 @@ services:
       <<: *backend-environment
       # A stop gives the tasks some seconds, and puts back the ones that do not finish.
       REMAP_SIGTERM: SIGQUIT
+      INSPECTOR_FOLDER: /quarantine
     stop_grace_period: 30s
     tmpfs: []
     volumes:
       - ./backend/media:/app/media
       # On disk: the catalog of a source takes hundreds of megabytes.
       - /tmp
+      - jobs:/quarantine/jobs
+      - reports:/quarantine/reports
     healthcheck:
       test: [CMD-SHELL, "celery -A config inspect ping --destination celery@$$HOSTNAME"]
       interval: 60s
       timeout: 20s
       start_period: 30s
       start_interval: 5s
+
+  # Opens the files that nobody has checked yet. It has no network, no secrets
+  # and no books: it reads a batch, writes a report and ends, and Docker starts
+  # it clean for the next one.
+  inspector:
+    <<: *hardened
+    build: ./backend
+    image: shiva-backend
+    profiles: [site]
+    command: [python, -m, inspector.service, /quarantine/jobs, /quarantine/reports]
+    restart: always
+    init: true
+    network_mode: none
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    mem_limit: 1500m
+    cpus: 1
+    pids_limit: 32
+    volumes:
+      - jobs:/quarantine/jobs:ro
+      - reports:/quarantine/reports
 
   # Exactly one: two would start every task twice.
   scheduler:
@@ -156,4 +179,6 @@ services:
       - "127.0.0.1:8025:8025"
 
 volumes:
+  jobs:
+  reports:
   postgres-data:

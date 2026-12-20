@@ -49,6 +49,8 @@ art. 270.2). Details are in [`.claude/rules/sources-and-rights.md`](.claude/rule
   hotlinking of Project Gutenberg files, no ads that shift a source's bandwidth costs.
 - **Our own index.** Searches run against our PostgreSQL index, built by a nightly ingest; never against the sources
   in real time.
+- **Files are checked before they are stored** (`ingest/quarantine.py`). Never open one outside `inspector/`, nor store
+  one by another way.
 - **Takedowns work immediately**, without a deploy.
 - **GDPR:** minimum personal data; deleting an account deletes its data.
 
@@ -79,7 +81,8 @@ shiva/
 │   ├── Dockerfile            # One image for the API, the worker, the scheduler, the migrations and IRC
 │   ├── config/               # settings, env readers, URLs, NinjaAPI, Celery app, health checks, Gunicorn
 │   ├── catalog/              # works, editions, files, sources, rights per country
-│   ├── ingest/               # one connector per legal source + Celery tasks
+│   ├── ingest/               # one connector per legal source + Celery tasks, quarantine, VirusTotal
+│   ├── inspector/            # opens the files nobody has checked; standard library only, no Django
 │   ├── irc_client/           # connections to IRC networks, and the events they bring
 │   ├── accounts/             # email-based User model and preferences
 │   ├── library/              # personal library and alerts
@@ -134,6 +137,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
 | Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
+| Check the stored files again, and hide the bad ones | `make recheck FILES=100` |
 | Stay connected to the IRC networks of the `.env` file | `make irc` |
 | Regenerate the web's API types | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |

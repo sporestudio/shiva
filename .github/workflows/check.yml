@@ -118,6 +118,17 @@ jobs:
           docker compose --profile site exec -T api python manage.py sendtestemail reader@example.org
           curl --fail --silent --show-error http://localhost:8025/api/v1/messages | jq --exit-status '.total == 1'
 
+      - name: Inspect two books in the container without network
+        run: |
+          docker compose --profile site exec -T worker python manage.py shell --verbosity 0 --command "
+          from catalog.sample import sample_epub
+          from ingest.quarantine import inspect, quarantine
+          for content, problem in ((sample_epub('Emma'), ''), (b'MZ', 'It is not an EPUB.')):
+              with quarantine() as folder:
+                  (folder / 'book').write_bytes(content)
+                  assert inspect(folder, {'1': (folder / 'book', 'epub')})['1'].problem == problem
+          "
+
       - name: Check that no model lacks its migration
         run: docker compose --profile site exec -T api python manage.py makemigrations --check --dry-run
 

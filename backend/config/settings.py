@@ -171,12 +171,23 @@ CELERY_TIMEZONE = "UTC"
 # longer than the longest task.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 8 * 60 * 60}
 CELERY_BEAT_SCHEDULE = {
+    # Before the ingest, which would spend the requests that VirusTotal allows in a day.
+    "recheck-files": {"task": "ingest.tasks.recheck_files", "schedule": crontab(hour="1", minute="40")},
     "ingest-gutenberg": {"task": "ingest.tasks.ingest_gutenberg", "schedule": crontab(hour="4", minute="40")},
 }
 
 # Books copied every night. The first copy of a catalog takes many nights, so
 # it neither floods the mirror nor fills the storage at once.
-INGEST_FILES_PER_RUN = env_int("INGEST_FILES_PER_RUN", 500)
+INGEST_FILES_PER_RUN = env_int("INGEST_FILES_PER_RUN", 400)
+RECHECK_FILES_PER_RUN = env_int("RECHECK_FILES_PER_RUN", 100)
+# The folder shared with the container that opens the files. Without it, they
+# are opened in a process of this computer.
+INSPECTOR_FOLDER = env_str("INSPECTOR_FOLDER", "")
+# How the ingest introduces itself to other services, with an address to write to.
+HTTP_CONTACT = env_str("HTTP_CONTACT", "")
+USER_AGENT = f"shiva ({HTTP_CONTACT})" if HTTP_CONTACT else "shiva"
+# Without a key, nobody is asked about the files.
+VIRUSTOTAL_API_KEY = env_str("VIRUSTOTAL_API_KEY", "")
 
 # IRC ---------------------------------------------------------------------
 

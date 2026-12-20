@@ -11,7 +11,7 @@ MANAGE  := cd backend && .venv/bin/python manage.py
 # has to know it, to trust its forms and to build the links of the emails.
 WEB_PORT ?= 3001
 
-.PHONY: help setup dev services services-stop site site-stop backend web worker migrations migrate seed unseed ingest irc api-types lint typecheck test check
+.PHONY: help setup dev services services-stop site site-stop backend web worker migrations migrate seed unseed ingest recheck irc api-types lint typecheck test check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -39,7 +39,7 @@ site: ## Build the images and run the whole site in containers, on the same port
 	docker compose --profile site up --build --detach --wait
 
 site-stop: ## Stop the containers of the site, and leave PostgreSQL, Redis and the mailbox
-	docker compose --profile site rm --stop --force migrate api worker scheduler web
+	docker compose --profile site rm --stop --force migrate api worker inspector scheduler web
 
 backend: ## Run the Django development server on :8000
 	cd backend && WEB_ORIGIN=http://localhost:$(WEB_PORT) .venv/bin/python manage.py runserver
@@ -65,6 +65,9 @@ unseed: ## Delete the sample catalog, with its places in the personal libraries
 FILES ?= 100
 ingest: ## Read the Project Gutenberg catalog and copy its FILES=100 most read free books
 	$(MANAGE) ingest_gutenberg --files $(FILES)
+
+recheck: ## Check again the FILES=100 stored files that were checked longest ago, and hide the bad ones
+	$(MANAGE) recheck_files --files $(FILES)
 
 irc: ## Connect to the IRC networks of the .env file and stay (Ctrl+C leaves)
 	$(MANAGE) run_irc

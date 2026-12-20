@@ -14,6 +14,7 @@ from django.utils import timezone
 from catalog.services import refresh_outdated_rights
 from ingest import gutenberg
 from ingest.files import copy_files
+from ingest.files import recheck_files as recheck_batch
 from ingest.loader import load_catalog
 from ingest.records import SourceError
 
@@ -22,11 +23,13 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-GUTENBERG_LOCK = 1971  # any number that no other lock uses
+# Any number that no other lock uses. The ingest and the recheck share it: both
+# ask VirusTotal, which counts the requests of each minute.
+GUTENBERG_LOCK = 1971
 
 
 class AlreadyRunningError(SourceError):
-    """Another process is reading the same source."""
+    """Another process is fetching or checking files."""
 
 
 @contextmanager
@@ -49,7 +52,7 @@ def only_one(lock: int) -> Iterator[None]:
         cursor.execute("SELECT pg_try_advisory_lock(%s)", [lock])
         [is_ours] = cursor.fetchone()
         if not is_ours:
-            msg = "The ingest is already running in another process."
+            msg = "The ingest or the recheck is already running in another process."
             raise AlreadyRunningError(msg)
         try:
             yield
@@ -78,4 +81,19 @@ def ingest_gutenberg(files: int, catalog: Path | None = None) -> dict[str, int]:
         totals["rights refreshed"] = refresh_outdated_rights(today)
         totals["files copied"] = copy_files(source, gutenberg.fetch_books, files)
     logger.info("Project Gutenberg: %s", totals)
+    return totals
+
+
+def recheck_files(files: int) -> dict[str, int]:
+    """Check again some of the files that readers can download.
+
+    Args:
+        files: How many, the ones checked longest ago first.
+
+    Returns:
+        What was done, in numbers.
+    """
+    with only_one(GUTENBERG_LOCK):
+        totals = recheck_batch(files)
+    logger.info("Files: %s", totals)
     return totals
