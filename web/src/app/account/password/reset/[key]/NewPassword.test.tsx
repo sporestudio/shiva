@@ -26,13 +26,28 @@ describe("NewPassword", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it.each([
-    ["password", "This password is too common."],
-    ["key", "The password reset token was invalid."],
-  ])("shows an error about the %s", async (param, message) => {
+  it("offers another link when this one does not work", async () => {
     vi.mocked(changePassword).mockResolvedValue({
       status: "failed",
-      errors: [{ param, message }],
+      errors: [{ param: "key", message: "The password reset token was invalid." }],
+    });
+    const { container } = render(<NewPassword resetKey="1-ab" />);
+
+    submit(container);
+
+    expect(await screen.findByRole("link", { name: "Ask for another one" })).toHaveAttribute(
+      "href",
+      "/account?mode=sign-in",
+    );
+  });
+
+  it.each([
+    ["password", "This password is too common."],
+    [undefined, "Too many attempts."],
+  ])("shows an error about %s", async (param, message) => {
+    vi.mocked(changePassword).mockResolvedValue({
+      status: "failed",
+      errors: [param ? { param, message } : { message }],
     });
     const { container } = render(<NewPassword resetKey="1-abc" />);
 

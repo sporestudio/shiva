@@ -41,7 +41,8 @@ export function NewPassword({ resetKey }: { resetKey: string }) {
       </div>
     );
   }
-  const linkError = errors.find(({ param }) => param !== "password")?.message;
+  const badLink = errors.some(({ param }) => param === "key");
+  const otherError = errors.find(({ param }) => param !== "password")?.message;
   return (
     <>
       <h1 className={page.title}>Change your password</h1>
@@ -61,7 +62,16 @@ export function NewPassword({ resetKey }: { resetKey: string }) {
           hint="At least 10 characters."
           error={errors.find(({ param }) => param === "password")?.message}
         />
-        <div aria-live="polite">{linkError && <p className={fields.error}>{linkError}</p>}</div>
+        <div aria-live="polite">
+          {badLink ? (
+            <p className={fields.error}>
+              This link is not complete, or it no longer works.{" "}
+              <Link href="/account?mode=sign-in">Ask for another one</Link>.
+            </p>
+          ) : (
+            otherError && <p className={fields.error}>{otherError}</p>
+          )}
+        </div>
         <button type="submit" className={buttons.primary}>
           Change password
         </button>
