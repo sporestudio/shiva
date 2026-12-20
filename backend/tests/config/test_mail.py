@@ -48,3 +48,13 @@ def test_a_misspelled_encryption_is_an_error(monkeypatch: pytest.MonkeyPatch) ->
 
     with pytest.raises(ImproperlyConfigured, match="SMTP_SECURITY"):
         smtp_options(debug=True)
+
+
+def test_a_password_is_never_sent_in_clear(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A production copied from ``.env.example`` keeps its SMTP_SECURITY=none."""
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.org")
+    monkeypatch.setenv("SMTP_USER", "shiva")
+    monkeypatch.setenv("SMTP_SECURITY", "none")
+
+    with pytest.raises(ImproperlyConfigured, match="SMTP_SECURITY"):
+        smtp_options(debug=False)

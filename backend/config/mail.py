@@ -35,7 +35,7 @@ def smtp_options(*, debug: bool) -> SmtpOptions:
 
     Raises:
         ImproperlyConfigured: Production does not name its server, or the
-            encryption is misspelled, which could send the password in clear.
+            password would travel in clear.
     """
     host = env_str("SMTP_HOST", "localhost" if debug else "")
     if not host:
@@ -45,10 +45,14 @@ def smtp_options(*, debug: bool) -> SmtpOptions:
     if security not in SECURITY:
         msg = f"The environment variable SMTP_SECURITY must be one of {sorted(SECURITY)}, not {security!r}."
         raise ImproperlyConfigured(msg)
+    username = env_str("SMTP_USER", "")
+    if username and security == "none":
+        msg = "SMTP_USER needs SMTP_SECURITY to be starttls or ssl: the password would travel in clear."
+        raise ImproperlyConfigured(msg)
     return {
         "host": host,
         "port": env_int("SMTP_PORT", 1025 if debug else 587),
-        "username": env_str("SMTP_USER", ""),
+        "username": username,
         "password": env_str("SMTP_PASSWORD", ""),
         "use_tls": security == "starttls",
         "use_ssl": security == "ssl",
