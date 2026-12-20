@@ -22,7 +22,7 @@ describe("ConfirmEmail", () => {
     expect(confirmEmail).toHaveBeenCalledWith("Mg:abc");
   });
 
-  it("explains a link that does not work", async () => {
+  it("offers another link when this one does not work", async () => {
     vi.mocked(confirmEmail).mockResolvedValue({
       status: "failed",
       errors: [{ param: "key", message: "The key is invalid or has expired." }],
@@ -31,6 +31,21 @@ describe("ConfirmEmail", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm my email" }));
 
-    expect(await screen.findByText("The key is invalid or has expired.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Sign in to get another one" })).toHaveAttribute(
+      "href",
+      "/account?mode=sign-in",
+    );
+  });
+
+  it("shows any other error", async () => {
+    vi.mocked(confirmEmail).mockResolvedValue({
+      status: "failed",
+      errors: [{ message: "Too many attempts." }],
+    });
+    render(<ConfirmEmail confirmationKey="Mg:abc" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm my email" }));
+
+    expect(await screen.findByText("Too many attempts.")).toBeInTheDocument();
   });
 });

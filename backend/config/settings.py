@@ -13,6 +13,7 @@ import django_stubs_ext
 from celery.schedules import crontab
 
 from config.env import env_bool, env_int, env_list, env_str, load_dotenv
+from config.mail import smtp_options
 from irc_client.network import read_networks
 
 # Lets generic Django classes such as ``UserAdmin[User]`` be subscripted at
@@ -150,14 +151,10 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
 # Django 6.1 replaces EMAIL_BACKEND and the EMAIL_* settings with MAILERS.
-# Development prints emails to the console; production sets an SMTP or API
-# backend through the environment.
 MAILERS = {
-    "default": {
-        "BACKEND": env_str("DJANGO_MAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"),
-    },
+    "default": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": smtp_options(debug=DEBUG)},
 }
-DEFAULT_FROM_EMAIL = env_str("DJANGO_DEFAULT_FROM_EMAIL", "La planta de Shiva <noreply@localhost>")
+DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "La planta de Shiva <noreply@localhost>" if DEBUG else None)
 
 # Background tasks --------------------------------------------------------
 

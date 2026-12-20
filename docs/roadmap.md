@@ -44,9 +44,14 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 - The terms and the privacy policy do not exist yet. Joining already asks to accept them and stores when
   (`User.terms_accepted_at`), so nobody may join in production before they are published and linked from the form.
   The privacy policy must be linked from the form to report a problem too, and cover the address (IP) of the visitors,
-  which the limits keep in the cache, and the downloads that a library records.
+  which the limits keep in the cache, the downloads that a library records, and the provider of email.
 - Delete the accounts whose email address is never confirmed, after some days: they may hold the address of somebody who
   did not ask for one. Nothing does it yet.
+- Choose the provider of email and set the `SMTP_*` variables and `DEFAULT_FROM_EMAIL`, with an address of a domain that
+  allows that server (SPF, DKIM). It receives the addresses of the readers: sign its data processing agreement, check
+  where and for how long it keeps the data, and turn off the tracking of links, which carry the keys of the accounts.
+- Set `WEB_ORIGIN` to the public `https` address: the links of the emails start with it.
+- Notice when an email cannot be sent, without writing the address in the logs. Today the reader only sees an error.
 - Set `CACHE_URL` and `TRUSTED_PROXY_COUNT`. Without them, the limits on attempts to sign in and on reports are
   counted by each process, and for all visitors together.
 - Somebody has to look at the reports in the admin site every day: nothing announces a new one yet.

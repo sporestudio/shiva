@@ -1,5 +1,6 @@
 ---
-# By default, only what the backend needs: PostgreSQL and Redis. In development
+# By default, only what the backend needs: PostgreSQL, Redis and a mailbox for
+# the emails, which sends nothing outside (http://localhost:8025). In development
 # the backend and the web app run on the host (make backend / make web).
 #
 # With the profile "site" (make site), the whole site runs from its images, one
@@ -26,6 +27,9 @@ x-backend: &backend
     POSTGRES_PORT: "5432"
     CELERY_BROKER_URL: redis://redis:6379/0
     CACHE_URL: redis://redis:6379/1
+    SMTP_HOST: mailbox
+    SMTP_PORT: "1025"
+    SMTP_SECURITY: none
     DJANGO_ALLOWED_HOSTS: api,localhost,127.0.0.1
     WEB_ORIGIN: http://localhost:${WEB_PORT:-3001}
   volumes:
@@ -137,6 +141,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Keeps every email in memory, to read it in a browser.
+  mailbox:
+    <<: *hardened
+    image: axllent/mailpit:v1.35.1
+    restart: "no"
+    user: "1000:1000"
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    tmpfs: [/tmp]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   postgres-data:
