@@ -26,6 +26,8 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
 
 ## Known gaps
 
+- The IRC client ([design decision 19](design-decisions.md#19-irc-one-process-and-events-instead-of-the-library)) connects
+  and tells what happens, but nothing uses it yet ([issue 29](https://github.com/sporestudio/shiva/issues/29)).
 - Many free books stay `unknown` because nothing states their original language. Wikidata (CC0) is the candidate to fill
   it in; it needs its page in `docs/sources/` first.
 - No `LICENSE` file: the licence of the code is not decided.

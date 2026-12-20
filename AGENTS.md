@@ -74,6 +74,7 @@ shiva/
 │   ├── config/               # settings, env readers, URLs, NinjaAPI, Celery app
 │   ├── catalog/              # works, editions, files, sources, rights per country
 │   ├── ingest/               # one connector per legal source + Celery tasks
+│   ├── irc_client/           # connections to IRC networks, and the events they bring
 │   ├── accounts/             # email-based User model and preferences
 │   ├── library/              # personal library and alerts
 │   └── tests/                # pytest suite, mirroring the apps
@@ -95,6 +96,7 @@ needs before the story that needs them.
 | Django | 6.1 | With Django Ninja 1.8 (API) and django-allauth 65 headless (accounts) |
 | PostgreSQL | 18 | Only supported database; full-text search, `pg_trgm`, `unaccent` |
 | Celery / Redis | 5.7 / 8.6 | Nightly ingest, rights calculation, conversions |
+| irc | 20.5 | Client of IRC; only `irc_client/connection.py` imports it |
 | Node.js / pnpm | 26 / 12 | |
 | Next.js / React | 16.5 / 19.3 | App Router, server rendering for book pages |
 | TypeScript | 5 | Strict, plus `noUncheckedIndexedAccess` |
@@ -122,6 +124,7 @@ Before pinning or bumping a version, check that it is still supported and read i
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
 | Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
+| Stay connected to the IRC networks of the `.env` file | `make irc` |
 | Regenerate the web's API types | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |

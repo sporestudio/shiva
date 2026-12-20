@@ -213,3 +213,21 @@ the same time, and one that dies leaves nothing to clean up.
 
 **Given up:** nothing yet. The images do not exist, and development still runs on the host. The image of the worker will
 need `rsync`.
+
+## 19. IRC: one process, and events instead of the library
+
+**Decision:** `irc_client` wraps the Python [`irc`](https://github.com/jaraco/irc) library. `manage.py run_irc` is a
+process of its own that keeps every connection in one thread: it joins the channels, comes back on its own with longer
+and longer waits, writes no faster than servers accept, and says goodbye on `SIGTERM`. The networks come from the
+environment (`IRC_NETWORKS`). The rest of the backend never sees the library: it gets typed events (`Connected`,
+`Disconnected`, `Joined`, `Left`, `Message`) in the functions listed in `IRC_HANDLERS`, and answers with `client.send`.
+
+**Why:** a connection lasts for days, so it is neither a web request nor a Celery task. A lock in PostgreSQL keeps a
+second copy from fighting for the nickname, which Kubernetes would otherwise start on every deploy. The library has
+traps that are dealt with once, in `connection.py`: it logs passwords, mixes the sign-ins of networks that share a
+reactor, fails with text that is not UTF-8, and lets a carriage return start another command.
+
+**Given up:** there are no file transfers (DCC): requests between programs are ignored. Messages are not stored, and
+the ones waiting when a connection drops are lost. Handlers share the thread, so long work has to go to Celery. A
+network that does not answer holds the others for up to 10 seconds at each attempt. During a deploy, the new process
+fails until the old one leaves, and the platform has to start it again.
