@@ -31,13 +31,13 @@ Tracked in the [epic](https://github.com/sporestudio/shiva/issues/1), with one s
   and tells what happens, but nothing uses it yet ([issue 29](https://github.com/sporestudio/shiva/issues/29)).
 - Many free books stay `unknown` because nothing states their original language. Wikidata (CC0) is the candidate to fill
   it in; it needs its page in `docs/sources/` first.
-- No `LICENSE` file: the licence of the code is not decided.
 - File storage (django-storages with R2) is planned, not built ([design decision 10](design-decisions.md#10-files-local-disk-in-development-s3-compatible-storage-in-production-planned)).
 - `eslint-config-next` 16.5 declares peer dependencies on ESLint 9 for some plugins while the app uses ESLint 10. It
   works; recheck when Next.js updates it.
 
 ## Before launch
 
+- The site has to link to its source code: the AGPL asks for it ([design decision 20](design-decisions.md#20-the-code-is-under-the-agpl-30)).
 - The proxy in front has to remove the header `x-middleware-rewrite`, which tells the internal address of the API.
 - The backend must only be reachable through the proxy that sets `COUNTRY_HEADER`: whoever reaches it directly can
   choose a country.

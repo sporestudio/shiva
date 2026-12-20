@@ -63,6 +63,7 @@ shiva/
 ├── CLAUDE.md                 # Imports AGENTS.md for Claude Code
 ├── .claude/                  # Claude Code: settings, hooks, agents, path-scoped rules
 ├── README.md                 # Public landing page
+├── LICENSE                   # GNU AGPL 3.0
 ├── Makefile                  # Entry point for every common task
 ├── docker-compose.yml        # PostgreSQL 18 and Redis 8; with the profile `site`, the whole site
 ├── .env.example              # Every environment variable, with development values
