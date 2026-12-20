@@ -113,6 +113,15 @@ jobs:
           get "http://localhost:3001/api/books?q=quijote"
           get http://localhost:3001/_allauth/browser/v1/config
 
+      - name: Check the security headers of a page
+        run: |
+          headers=$(curl --fail --silent --show-error --head http://localhost:3001/)
+          echo "$headers"
+          for name in content-security-policy strict-transport-security x-content-type-options referrer-policy; do
+            grep --quiet --ignore-case "^$name:" <<< "$headers"
+          done
+          ! grep --ignore-case "^x-powered-by:" <<< "$headers"
+
       - name: Send an email to the mailbox
         run: |
           docker compose --profile site exec -T api python manage.py sendtestemail reader@example.org

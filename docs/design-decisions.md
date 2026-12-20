@@ -277,3 +277,16 @@ Its public API has [conditions](development.md#checks-of-the-files) that may ask
 only checked on the surface, because no source brings them yet. In development, `make ingest` opens the files in a
 process of the computer, with the limits but without the isolation. On Kubernetes, the inspector will be a container
 next to the worker. The sum of a file is computed at each download, which takes a moment for a large one.
+
+## 22. Security headers written in the web app
+
+**Decision:** `web/next.config.ts` sends the security headers with every page, and Django keeps sending its own with the
+API. The Content Security Policy only lets a page load what comes from the site, and no other site can frame it.
+
+**Why:** in the code, they are the same in every environment and CI checks them, whatever proxy is in front. The site
+loads nothing from outside, not even its typeface, so the policy can be strict from the first day.
+
+**Given up:** the scripts inside a page are allowed (`'unsafe-inline'`), because Next.js writes some and a page prepared
+when the app is built cannot carry a random number for each visit. So the policy stops a script that comes from outside,
+but not one that somebody manages to write in the page: React escaping every text is what prevents that. Browsers
+remember for a year that the site uses `https`: once it is public, it cannot go back to `http`.
