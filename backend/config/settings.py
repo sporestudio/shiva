@@ -13,6 +13,7 @@ import django_stubs_ext
 from celery.schedules import crontab
 
 from config.env import env_bool, env_int, env_list, env_str, load_dotenv
+from irc_client.network import read_networks
 
 # Lets generic Django classes such as ``UserAdmin[User]`` be subscripted at
 # runtime, as the type stubs require.
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     "allauth.headless",
     "catalog",
     "ingest",
+    "irc_client",
     "library",
 ]
 
@@ -173,6 +175,27 @@ CELERY_BEAT_SCHEDULE = {
 # Books copied every night. The first copy of a catalog takes many nights, so
 # it neither floods the mirror nor fills the storage at once.
 INGEST_FILES_PER_RUN = env_int("INGEST_FILES_PER_RUN", 500)
+
+# IRC ---------------------------------------------------------------------
+
+# One process keeps all the connections: ``manage.py run_irc``.
+IRC_NETWORKS = read_networks()
+# The functions that hear about every event, as (client, event).
+IRC_HANDLERS = ["irc_client.handlers.log_event"]
+
+# Logs --------------------------------------------------------------------
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "{asctime} {levelname} {message}", "style": "{"}},
+    "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {
+        "irc_client": {"handlers": ["stderr"], "level": "INFO"},
+        # At the debug level, the library writes the passwords it sends.
+        "irc.client": {"level": "INFO"},
+    },
+}
 
 # Internationalization ----------------------------------------------------
 

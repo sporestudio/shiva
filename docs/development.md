@@ -41,6 +41,7 @@ Run `make help` for the full list.
 | Create / apply migrations | `make migrations` / `make migrate` |
 | Load / delete a small sample catalog with made-up files | `make seed` / `make unseed` |
 | Read the Project Gutenberg catalog and copy its most read free books | `make ingest FILES=100` |
+| Stay connected to the IRC networks of the `.env` file | `make irc` |
 | Regenerate the API types for the web | `make api-types` |
 | All pre-commit hooks on every file | `make lint` |
 | Type-check backend and web | `make typecheck` |
